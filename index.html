@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhythm Pattern Trainer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f5f5f3;
+  --color-bg-info: #e6f1fb;
+  --color-text-primary: #1a1a18;
+  --color-text-secondary: #5f5e5a;
+  --color-text-tertiary: #888780;
+  --color-text-info: #185fa5;
+  --color-border-tertiary: rgba(0,0,0,0.12);
+  --color-border-secondary: rgba(0,0,0,0.22);
+  --color-border-primary: rgba(0,0,0,0.32);
+  --color-border-info: #85b7eb;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1e1e1c;
+    --color-bg-secondary: #2a2a28;
+    --color-bg-info: #0c2a44;
+    --color-text-primary: #e8e6df;
+    --color-text-secondary: #a0a09a;
+    --color-text-tertiary: #6a6a64;
+    --color-text-info: #85b7eb;
+    --color-border-tertiary: rgba(255,255,255,0.1);
+    --color-border-secondary: rgba(255,255,255,0.18);
+    --color-border-primary: rgba(255,255,255,0.28);
+    --color-border-info: #378add;
+  }
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  padding: 2rem 1rem;
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+.subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { flex: 1; min-width: 90px; padding: 8px 6px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 13px; font-weight: 400; color: var(--color-text-secondary); transition: all 0.15s; text-align: center; white-space: nowrap; }
+.tab.active { background: var(--color-bg-secondary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+.panel { display: none; }
+.panel.active { display: block; }
+.section-label { font-size: 12px; color: var(--color-text-secondary); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+.mnemonic-row { display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; row-gap: 8px; }
+.bar-sep { width: 1px; background: var(--color-border-secondary); height: 44px; align-self: center; margin: 0 4px; }
+.syl { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.syl-word { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); padding: 5px 7px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); transition: all 0.08s; min-width: 30px; text-align: center; }
+.syl-word.hit { color: var(--color-text-primary); background: var(--color-bg-secondary); border-color: var(--color-border-primary); transform: scale(1.08); }
+.syl-word.accent { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); transform: scale(1.12); }
+.syl-sub { font-size: 10px; color: var(--color-text-tertiary); }
+.grid-wrap { overflow-x: auto; padding-bottom: 4px; }
+.beat-labels { display: flex; gap: 4px; margin-bottom: 4px; min-width: max-content; }
+.beat-lbl { width: 26px; flex-shrink: 0; font-size: 10px; text-align: center; color: var(--color-text-tertiary); }
+.beat-lbl.bar2 { color: var(--color-text-info); }
+.beat-grid { display: flex; gap: 4px; margin-bottom: 1.5rem; min-width: max-content; }
+.cell { width: 26px; height: 26px; flex-shrink: 0; border-radius: 5px; border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; transition: all 0.08s; }
+.cell.bar2-start { border-left: 2px solid var(--color-border-secondary); }
+.cell.on { background: var(--color-bg-secondary); border-color: var(--color-border-secondary); }
+.cell.on .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-text-secondary); }
+.cell.playing .dot { background: var(--color-text-info); transform: scale(1.3); }
+.cell.playing { border-color: var(--color-border-info); background: var(--color-bg-info); }
+.controls { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.play-btn { padding: 9px 20px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--color-text-primary); transition: all 0.12s; white-space: nowrap; }
+.play-btn:hover { background: var(--color-bg-secondary); }
+.play-btn.playing { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+.tempo-row { display: flex; align-items: center; gap: 8px; flex: 1; }
+.tempo-row label { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.tempo-row input[type=range] { flex: 1; accent-color: var(--color-text-info); }
+.tempo-val { font-size: 13px; font-weight: 500; min-width: 36px; color: var(--color-text-primary); }
+.examples { margin-top: 0.5rem; }
+.ex-item { padding: 10px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 6px; }
+.ex-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.ex-artist { font-size: 13px; color: var(--color-text-secondary); }
+.ex-note { font-size: 12px; color: var(--color-text-tertiary); margin-top: 2px; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 1.25rem 0; }
+.desc { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 1.25rem; }
+.desc strong { color: var(--color-text-primary); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<h1>Rhythm Pattern Trainer</h1>
+<p class="subtitle">Play each pattern and say the mnemonics aloud — grid and syllables light up together</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('swing')">Swing</div>
+  <div class="tab" onclick="switchTab('shuffle')">Shuffle</div>
+  <div class="tab" onclick="switchTab('tresillo')">Tresillo</div>
+  <div class="tab" onclick="switchTab('doubletresillo')">Double Tresillo</div>
+  <div class="tab" onclick="switchTab('sonclave')">Son Clave</div>
+</div>
+
+<!-- SWING -->
+<div class="panel active" id="panel-swing">
+  <p class="desc">Swing divides each beat into a <strong>long–short triplet pair</strong>. Think of each beat as a pie cut into three slices — you land on slice 1 and slice 3, skipping the middle. The result is a lilting bounce.</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sw0">TRIP</div><div class="syl-sub">beat 1</div></div>
+    <div class="syl"><div class="syl-word" id="sw1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw2">let</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sw3">TRIP</div><div class="syl-sub">beat 2</div></div>
+    <div class="syl"><div class="syl-word" id="sw4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw5">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw6">TRIP</div><div class="syl-sub">beat 3</div></div>
+    <div class="syl"><div class="syl-word" id="sw7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw8">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw9">TRIP</div><div class="syl-sub">beat 4</div></div>
+    <div class="syl"><div class="syl-word" id="sw10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw11">let</div><div class="syl-sub"></div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-swing"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-swing"><div class="cell on" id="swing-cell-0"><div class="dot"></div></div><div class="cell" id="swing-cell-1"></div><div class="cell on" id="swing-cell-2"><div class="dot"></div></div><div class="cell on" id="swing-cell-3"><div class="dot"></div></div><div class="cell" id="swing-cell-4"></div><div class="cell on" id="swing-cell-5"><div class="dot"></div></div><div class="cell on" id="swing-cell-6"><div class="dot"></div></div><div class="cell" id="swing-cell-7"></div><div class="cell on" id="swing-cell-8"><div class="dot"></div></div><div class="cell on" id="swing-cell-9"><div class="dot"></div></div><div class="cell" id="swing-cell-10"></div><div class="cell on" id="swing-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-swing" onclick="togglePlay('swing')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="90" step="1" id="tempo-swing" oninput="document.getElementById('tval-swing').textContent=this.value"><span class="tempo-val" id="tval-swing">90</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Fly Me to the Moon</div><div class="ex-artist">Frank Sinatra</div><div class="ex-note">Hi-hat and bass walk — pure textbook swing</div></div>
+    <div class="ex-item"><div class="ex-title">Feeling Good</div><div class="ex-artist">Nina Simone / Michael Bublé</div><div class="ex-note">Orchestral swing on every 8th note</div></div>
+    <div class="ex-item"><div class="ex-title">Can't Stop the Feeling</div><div class="ex-artist">Justin Timberlake</div><div class="ex-note">Funk-swing — lighter than shuffle, very danceable</div></div>
+    <div class="ex-item"><div class="ex-title">Sing Sing Sing</div><div class="ex-artist">Benny Goodman</div><div class="ex-note">Iconic big-band swing — listen for the drums</div></div>
+  </div>
+</div>
+
+<!-- SHUFFLE -->
+<div class="panel" id="panel-shuffle">
+  <p class="desc">Shuffle uses the <strong>exact same long–short triplet split</strong> as swing, but in a blues or rock context it sounds heavier and earthier. The downbeats hit harder. Think "stomping" vs. swing's "bouncing."</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sh0">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh2">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh3">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh5">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh6">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh8">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh9">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh11">pty</div><div class="syl-sub">short</div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-shuffle"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-shuffle"><div class="cell on" id="shuffle-cell-0"><div class="dot"></div></div><div class="cell" id="shuffle-cell-1"></div><div class="cell on" id="shuffle-cell-2"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-3"><div class="dot"></div></div><div class="cell" id="shuffle-cell-4"></div><div class="cell on" id="shuffle-cell-5"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-6"><div class="dot"></div></div><div class="cell" id="shuffle-cell-7"></div><div class="cell on" id="shuffle-cell-8"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-9"><div class="dot"></div></div><div class="cell" id="shuffle-cell-10"></div><div class="cell on" id="shuffle-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-shuffle" onclick="togglePlay('shuffle')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="80" step="1" id="tempo-shuffle" oninput="document.getElementById('tval-shuffle').textContent=this.value"><span class="tempo-val" id="tval-shuffle">80</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Johnny B. Goode</div><div class="ex-artist">Chuck Berry</div><div class="ex-note">The definitive rock shuffle in the guitar riff</div></div>
+    <div class="ex-item"><div class="ex-title">Hound Dog</div><div class="ex-artist">Elvis Presley</div><div class="ex-note">Driving 12/8 shuffle feel throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Come Together</div><div class="ex-artist">The Beatles</div><div class="ex-note">Ringo's drums shuffle on the hi-hat</div></div>
+    <div class="ex-item"><div class="ex-title">Superstition</div><div class="ex-artist">Stevie Wonder</div><div class="ex-note">Funk shuffle — clavinet locks into the groove</div></div>
+  </div>
+</div>
+
+<!-- TRESILLO -->
+<div class="panel" id="panel-tresillo">
+  <p class="desc">Tresillo is a <strong>3+3+2 pattern</strong> over 8 eighth-note slots. Three hits that don't land where you expect: slot 1, slot 4, and slot 7. It creates a "push-pull" tension — the backbone of reggaeton, Latin pop, and hip-hop.</p>
+  <p class="section-label">Say this out loud — clap on CAR</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="tr0">CAR</div><div class="syl-sub">slot 1 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr1" style="opacity:0.3">ni</div><div class="syl-sub">2</div></div>
+    <div class="syl"><div class="syl-word" id="tr2" style="opacity:0.3">val</div><div class="syl-sub">3</div></div>
+    <div class="syl"><div class="syl-word" id="tr3">CAR</div><div class="syl-sub">slot 4 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr4" style="opacity:0.3">ni</div><div class="syl-sub">5</div></div>
+    <div class="syl"><div class="syl-word" id="tr5" style="opacity:0.3">val</div><div class="syl-sub">6</div></div>
+    <div class="syl"><div class="syl-word" id="tr6">CAR</div><div class="syl-sub">slot 7 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr7" style="opacity:0.3">go</div><div class="syl-sub">8</div></div>
+  </div>
+  <p class="section-label">Beat grid — 8 eighth-note slots, 3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-tresillo"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div></div><div class="beat-grid" id="grid-tresillo"><div class="cell on" id="tresillo-cell-0"><div class="dot"></div></div><div class="cell" id="tresillo-cell-1"></div><div class="cell" id="tresillo-cell-2"></div><div class="cell on" id="tresillo-cell-3"><div class="dot"></div></div><div class="cell" id="tresillo-cell-4"></div><div class="cell" id="tresillo-cell-5"></div><div class="cell on" id="tresillo-cell-6"><div class="dot"></div></div><div class="cell" id="tresillo-cell-7"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-tresillo" onclick="togglePlay('tresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-tresillo" oninput="document.getElementById('tval-tresillo').textContent=this.value"><span class="tempo-val" id="tval-tresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Despacito</div><div class="ex-artist">Luis Fonsi ft. Daddy Yankee</div><div class="ex-note">Dembow kick is pure tresillo — listen for the bass</div></div>
+    <div class="ex-item"><div class="ex-title">Shape of You</div><div class="ex-artist">Ed Sheeran</div><div class="ex-note">The marimba intro spells out the tresillo pattern exactly</div></div>
+    <div class="ex-item"><div class="ex-title">Lean On</div><div class="ex-artist">Major Lazer &amp; DJ Snake</div><div class="ex-note">EDM tresillo — feel the 3+3+2 in the drop</div></div>
+    <div class="ex-item"><div class="ex-title">Bad Guy</div><div class="ex-artist">Billie Eilish</div><div class="ex-note">Synth bass uses tresillo displacement in the verse</div></div>
+  </div>
+</div>
+
+<!-- DOUBLE TRESILLO -->
+<div class="panel" id="panel-doubletresillo">
+  <p class="desc">Double tresillo stacks <strong>two tresillo cells back-to-back</strong> across 16 sixteenth notes: 3+3+2+3+3+2. Six hits per bar — relentlessly forward-pushing. It's the engine of trap hi-hats and Afrobeats percussion.</p>
+  <p class="section-label">Say this out loud — two rounds of CAR·ni·val CAR·ni·val CAR·go</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="dt0">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="dt8">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt9" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt10" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt11">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt12" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt13" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt14">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt15" style="opacity:0.3">go</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 sixteenth-note slots, 3+3+2+3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-doubletresillo"><div class="beat-lbl">1</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">2</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">3</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">4</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div></div><div class="beat-grid" id="grid-doubletresillo"><div class="cell on" id="doubletresillo-cell-0"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-1"></div><div class="cell" id="doubletresillo-cell-2"></div><div class="cell on" id="doubletresillo-cell-3"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-4"></div><div class="cell" id="doubletresillo-cell-5"></div><div class="cell on" id="doubletresillo-cell-6"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-7"></div><div class="cell on" id="doubletresillo-cell-8"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-9"></div><div class="cell" id="doubletresillo-cell-10"></div><div class="cell on" id="doubletresillo-cell-11"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-12"></div><div class="cell" id="doubletresillo-cell-13"></div><div class="cell on" id="doubletresillo-cell-14"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-doubletresillo" onclick="togglePlay('doubletresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-doubletresillo" oninput="document.getElementById('tval-doubletresillo').textContent=this.value"><span class="tempo-val" id="tval-doubletresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">God's Plan</div><div class="ex-artist">Drake</div><div class="ex-note">Trap hi-hat pattern locks into a double tresillo grid</div></div>
+    <div class="ex-item"><div class="ex-title">Mi Gente</div><div class="ex-artist">J Balvin &amp; Willy William</div><div class="ex-note">Percussion runs a full double tresillo cycle per bar</div></div>
+    <div class="ex-item"><div class="ex-title">One Dance</div><div class="ex-artist">Drake ft. WizKid</div><div class="ex-note">Afrobeats double tresillo in the kick and shaker</div></div>
+    <div class="ex-item"><div class="ex-title">Rockstar</div><div class="ex-artist">Post Malone ft. 21 Savage</div><div class="ex-note">Trap hi-hats trace the 3+3+2+3+3+2 shape</div></div>
+  </div>
+</div>
+
+<!-- SON CLAVE -->
+<div class="panel" id="panel-sonclave">
+  <p class="desc">Son clave (3-2) is a <strong>two-bar pattern</strong> — 16 eighth-note slots per cycle. Bar 1 is the "3-side" (tresillo = three hits), bar 2 is the "2-side" (two hits on beats 2 and 3). It's the rhythmic foundation of salsa, mambo, and Latin pop. The bar line is marked in blue.</p>
+  <p class="section-label">Clap on CAR (bar 1) and BOM (bar 2)</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sc0">CAR</div><div class="syl-sub">● B1</div></div>
+    <div class="syl"><div class="syl-word" id="sc1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="sc8" style="opacity:0.3">·</div><div class="syl-sub">B2</div></div>
+    <div class="syl"><div class="syl-word" id="sc9" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc10">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc11" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc12">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc13" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc14" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc15" style="opacity:0.3">·</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 eighth-note slots, 2 bars (3-side | 2-side)</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-sonclave"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div><div class="beat-lbl bar2">1</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">2</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">3</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">4</div><div class="beat-lbl bar2">+</div></div><div class="beat-grid" id="grid-sonclave"><div class="cell on" id="sonclave-cell-0"><div class="dot"></div></div><div class="cell" id="sonclave-cell-1"></div><div class="cell" id="sonclave-cell-2"></div><div class="cell on" id="sonclave-cell-3"><div class="dot"></div></div><div class="cell" id="sonclave-cell-4"></div><div class="cell" id="sonclave-cell-5"></div><div class="cell on" id="sonclave-cell-6"><div class="dot"></div></div><div class="cell" id="sonclave-cell-7"></div><div class="cell bar2-start" id="sonclave-cell-8"></div><div class="cell" id="sonclave-cell-9"></div><div class="cell on" id="sonclave-cell-10"><div class="dot"></div></div><div class="cell" id="sonclave-cell-11"></div><div class="cell on" id="sonclave-cell-12"><div class="dot"></div></div><div class="cell" id="sonclave-cell-13"></div><div class="cell" id="sonclave-cell-14"></div><div class="cell" id="sonclave-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-sonclave" onclick="togglePlay('sonclave')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="100" step="1" id="tempo-sonclave" oninput="document.getElementById('tval-sonclave').textContent=this.value"><span class="tempo-val" id="tval-sonclave">123</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Livin' la Vida Loca</div><div class="ex-artist">Ricky Martin</div><div class="ex-note">The conga and percussion spell out the son clave clearly</div></div>
+    <div class="ex-item"><div class="ex-title">Oye Como Va</div><div class="ex-artist">Santana</div><div class="ex-note">Classic Afro-Cuban son clave in the timbales</div></div>
+    <div class="ex-item"><div class="ex-title">Conga</div><div class="ex-artist">Gloria Estefan &amp; Miami Sound Machine</div><div class="ex-note">Clave pattern audible in the rhythm track throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Bamboleo</div><div class="ex-artist">Gipsy Kings</div><div class="ex-note">Rumba feel built on a clave skeleton</div></div>
+  </div>
+</div>
+
+<script>
+const ALL = ['swing','shuffle','tresillo','doubletresillo','sonclave'];
+
+const RHYTHMS = {
+  swing: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,3,6,9],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sw0','sw1','sw2','sw3','sw4','sw5','sw6','sw7','sw8','sw9','sw10','sw11'],
+    freqHi: 900, freqLo: 600, slotDiv: 3,
+    gridEl: 'grid-swing', lblEl: 'lbl-swing', btnEl: 'btn-swing', tempoEl: 'tempo-swing'
+  },
+  shuffle: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,6],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sh0','sh1','sh2','sh3','sh4','sh5','sh6','sh7','sh8','sh9','sh10','sh11'],
+    freqHi: 200, freqLo: 120, slotDiv: 3,
+    gridEl: 'grid-shuffle', lblEl: 'lbl-shuffle', btnEl: 'btn-shuffle', tempoEl: 'tempo-shuffle'
+  },
+  tresillo: {
+    slots: 8, hits: [0,3,6], accents: [0,3,6],
+    beatLabels: ['1','+','2','+','3','+','4','+'],
+    bar2Start: null,
+    mnemonicIds: ['tr0','tr1','tr2','tr3','tr4','tr5','tr6','tr7'],
+    freqHi: 500, freqLo: 320, slotDiv: 2,
+    gridEl: 'grid-tresillo', lblEl: 'lbl-tresillo', btnEl: 'btn-tresillo', tempoEl: 'tempo-tresillo'
+  },
+  doubletresillo: {
+    slots: 16, hits: [0,3,6,8,11,14], accents: [0,8],
+    beatLabels: ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'],
+    bar2Start: null,
+    mnemonicIds: ['dt0','dt1','dt2','dt3','dt4','dt5','dt6','dt7','dt8','dt9','dt10','dt11','dt12','dt13','dt14','dt15'],
+    freqHi: 520, freqLo: 330, slotDiv: 4,
+    gridEl: 'grid-doubletresillo', lblEl: 'lbl-doubletresillo', btnEl: 'btn-doubletresillo', tempoEl: 'tempo-doubletresillo'
+  },
+  sonclave: {
+    slots: 16, hits: [0,3,6,10,12], accents: [0,10],
+    beatLabels: ['1','+','2','+','3','+','4','+','1','+','2','+','3','+','4','+'],
+    bar2Start: 8,
+    mnemonicIds: ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7','sc8','sc9','sc10','sc11','sc12','sc13','sc14','sc15'],
+    freqHi: 620, freqLo: 380, slotDiv: 2,
+    gridEl: 'grid-sonclave', lblEl: 'lbl-sonclave', btnEl: 'btn-sonclave', tempoEl: 'tempo-sonclave'
+  }
+};
+
+let audioCtx = null, timers = {}, playing = {};
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick(freq, gain, time) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(ctx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  env.gain.setValueAtTime(gain, time);
+  env.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+}
+
+function buildGrid(name) {
+  const r = RHYTHMS[name];
+  const grid = document.getElementById(r.gridEl);
+  const lbl = document.getElementById(r.lblEl);
+  grid.innerHTML = ''; lbl.innerHTML = '';
+  for (let i = 0; i < r.slots; i++) {
+    const l = document.createElement('div');
+    l.className = 'beat-lbl' + (r.bar2Start && i >= r.bar2Start ? ' bar2' : '');
+    l.textContent = r.beatLabels[i];
+    lbl.appendChild(l);
+    const cell = document.createElement('div');
+    let cls = 'cell' + (r.hits.includes(i) ? ' on' : '');
+    if (r.bar2Start && i === r.bar2Start) cls += ' bar2-start';
+    cell.className = cls;
+    cell.id = name + '-cell-' + i;
+    if (r.hits.includes(i)) { const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot); }
+    grid.appendChild(cell);
+  }
+}
+
+function clearCell(name, i) {
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (!cell) return;
+  cell.classList.remove('playing');
+  if (RHYTHMS[name].hits.includes(i)) cell.classList.add('on');
+}
+
+function highlightCell(name, i) {
+  const r = RHYTHMS[name];
+  for (let j = 0; j < r.slots; j++) clearCell(name, j);
+  r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (cell) { cell.classList.add('playing'); cell.classList.remove('on'); }
+  const mel = document.getElementById(r.mnemonicIds[i]);
+  if (mel) mel.classList.add(r.accents.includes(i) ? 'accent' : 'hit');
+}
+
+function scheduleRhythm(name) {
+  const r = RHYTHMS[name];
+  const bpm = parseInt(document.getElementById(r.tempoEl).value);
+  const beatMs = 60000 / bpm;
+  const slotMs = beatMs / r.slotDiv;
+  let step = 0;
+  function tick() {
+    if (!playing[name]) return;
+    highlightCell(name, step);
+    if (r.hits.includes(step)) {
+      const ctx = getAudio();
+      const freq = r.accents.includes(step) ? r.freqHi : r.freqLo;
+      const gain = r.accents.includes(step) ? 0.55 : 0.32;
+      playClick(freq, gain, ctx.currentTime);
+    }
+    step = (step + 1) % r.slots;
+    timers[name] = setTimeout(tick, slotMs);
+  }
+  tick();
+}
+
+function togglePlay(name) {
+  if (playing[name]) {
+    playing[name] = false;
+    clearTimeout(timers[name]);
+    const r = RHYTHMS[name];
+    for (let i = 0; i < r.slots; i++) clearCell(name, i);
+    r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+    document.getElementById(r.btnEl).textContent = '▶ Play';
+    document.getElementById(r.btnEl).classList.remove('playing');
+  } else {
+    ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+    playing[name] = true;
+    document.getElementById(RHYTHMS[name].btnEl).textContent = '■ Stop';
+    document.getElementById(RHYTHMS[name].btnEl).classList.add('playing');
+    scheduleRhythm(name);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ALL[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+}
+
+ALL.forEach(name => buildGrid(name));
+</script>
+
+
+</body></html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhythm Pattern Trainer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f5f5f3;
+  --color-bg-info: #e6f1fb;
+  --color-text-primary: #1a1a18;
+  --color-text-secondary: #5f5e5a;
+  --color-text-tertiary: #888780;
+  --color-text-info: #185fa5;
+  --color-border-tertiary: rgba(0,0,0,0.12);
+  --color-border-secondary: rgba(0,0,0,0.22);
+  --color-border-primary: rgba(0,0,0,0.32);
+  --color-border-info: #85b7eb;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1e1e1c;
+    --color-bg-secondary: #2a2a28;
+    --color-bg-info: #0c2a44;
+    --color-text-primary: #e8e6df;
+    --color-text-secondary: #a0a09a;
+    --color-text-tertiary: #6a6a64;
+    --color-text-info: #85b7eb;
+    --color-border-tertiary: rgba(255,255,255,0.1);
+    --color-border-secondary: rgba(255,255,255,0.18);
+    --color-border-primary: rgba(255,255,255,0.28);
+    --color-border-info: #378add;
+  }
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  padding: 2rem 1rem;
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+.subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { flex: 1; min-width: 90px; padding: 8px 6px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 13px; font-weight: 400; color: var(--color-text-secondary); transition: all 0.15s; text-align: center; white-space: nowrap; }
+.tab.active { background: var(--color-bg-secondary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+.panel { display: none; }
+.panel.active { display: block; }
+.section-label { font-size: 12px; color: var(--color-text-secondary); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+.mnemonic-row { display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; row-gap: 8px; }
+.bar-sep { width: 1px; background: var(--color-border-secondary); height: 44px; align-self: center; margin: 0 4px; }
+.syl { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.syl-word { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); padding: 5px 7px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); transition: all 0.08s; min-width: 30px; text-align: center; }
+.syl-word.hit { color: var(--color-text-primary); background: var(--color-bg-secondary); border-color: var(--color-border-primary); transform: scale(1.08); }
+.syl-word.accent { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); transform: scale(1.12); }
+.syl-sub { font-size: 10px; color: var(--color-text-tertiary); }
+.grid-wrap { overflow-x: auto; padding-bottom: 4px; }
+.beat-labels { display: flex; gap: 4px; margin-bottom: 4px; min-width: max-content; }
+.beat-lbl { width: 26px; flex-shrink: 0; font-size: 10px; text-align: center; color: var(--color-text-tertiary); }
+.beat-lbl.bar2 { color: var(--color-text-info); }
+.beat-grid { display: flex; gap: 4px; margin-bottom: 1.5rem; min-width: max-content; }
+.cell { width: 26px; height: 26px; flex-shrink: 0; border-radius: 5px; border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; transition: all 0.08s; }
+.cell.bar2-start { border-left: 2px solid var(--color-border-secondary); }
+.cell.on { background: var(--color-bg-secondary); border-color: var(--color-border-secondary); }
+.cell.on .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-text-secondary); }
+.cell.playing .dot { background: var(--color-text-info); transform: scale(1.3); }
+.cell.playing { border-color: var(--color-border-info); background: var(--color-bg-info); }
+.controls { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.play-btn { padding: 9px 20px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--color-text-primary); transition: all 0.12s; white-space: nowrap; }
+.play-btn:hover { background: var(--color-bg-secondary); }
+.play-btn.playing { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+.tempo-row { display: flex; align-items: center; gap: 8px; flex: 1; }
+.tempo-row label { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.tempo-row input[type=range] { flex: 1; accent-color: var(--color-text-info); }
+.tempo-val { font-size: 13px; font-weight: 500; min-width: 36px; color: var(--color-text-primary); }
+.examples { margin-top: 0.5rem; }
+.ex-item { padding: 10px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 6px; }
+.ex-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.ex-artist { font-size: 13px; color: var(--color-text-secondary); }
+.ex-note { font-size: 12px; color: var(--color-text-tertiary); margin-top: 2px; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 1.25rem 0; }
+.desc { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 1.25rem; }
+.desc strong { color: var(--color-text-primary); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<h1>Rhythm Pattern Trainer</h1>
+<p class="subtitle">Play each pattern and say the mnemonics aloud — grid and syllables light up together</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('swing')">Swing</div>
+  <div class="tab" onclick="switchTab('shuffle')">Shuffle</div>
+  <div class="tab" onclick="switchTab('tresillo')">Tresillo</div>
+  <div class="tab" onclick="switchTab('doubletresillo')">Double Tresillo</div>
+  <div class="tab" onclick="switchTab('sonclave')">Son Clave</div>
+</div>
+
+<!-- SWING -->
+<div class="panel active" id="panel-swing">
+  <p class="desc">Swing divides each beat into a <strong>long–short triplet pair</strong>. Think of each beat as a pie cut into three slices — you land on slice 1 and slice 3, skipping the middle. The result is a lilting bounce.</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sw0">TRIP</div><div class="syl-sub">beat 1</div></div>
+    <div class="syl"><div class="syl-word" id="sw1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw2">let</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sw3">TRIP</div><div class="syl-sub">beat 2</div></div>
+    <div class="syl"><div class="syl-word" id="sw4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw5">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw6">TRIP</div><div class="syl-sub">beat 3</div></div>
+    <div class="syl"><div class="syl-word" id="sw7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw8">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw9">TRIP</div><div class="syl-sub">beat 4</div></div>
+    <div class="syl"><div class="syl-word" id="sw10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw11">let</div><div class="syl-sub"></div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-swing"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-swing"><div class="cell on" id="swing-cell-0"><div class="dot"></div></div><div class="cell" id="swing-cell-1"></div><div class="cell on" id="swing-cell-2"><div class="dot"></div></div><div class="cell on" id="swing-cell-3"><div class="dot"></div></div><div class="cell" id="swing-cell-4"></div><div class="cell on" id="swing-cell-5"><div class="dot"></div></div><div class="cell on" id="swing-cell-6"><div class="dot"></div></div><div class="cell" id="swing-cell-7"></div><div class="cell on" id="swing-cell-8"><div class="dot"></div></div><div class="cell on" id="swing-cell-9"><div class="dot"></div></div><div class="cell" id="swing-cell-10"></div><div class="cell on" id="swing-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-swing" onclick="togglePlay('swing')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="90" step="1" id="tempo-swing" oninput="document.getElementById('tval-swing').textContent=this.value"><span class="tempo-val" id="tval-swing">90</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Fly Me to the Moon</div><div class="ex-artist">Frank Sinatra</div><div class="ex-note">Hi-hat and bass walk — pure textbook swing</div></div>
+    <div class="ex-item"><div class="ex-title">Feeling Good</div><div class="ex-artist">Nina Simone / Michael Bublé</div><div class="ex-note">Orchestral swing on every 8th note</div></div>
+    <div class="ex-item"><div class="ex-title">Can't Stop the Feeling</div><div class="ex-artist">Justin Timberlake</div><div class="ex-note">Funk-swing — lighter than shuffle, very danceable</div></div>
+    <div class="ex-item"><div class="ex-title">Sing Sing Sing</div><div class="ex-artist">Benny Goodman</div><div class="ex-note">Iconic big-band swing — listen for the drums</div></div>
+  </div>
+</div>
+
+<!-- SHUFFLE -->
+<div class="panel" id="panel-shuffle">
+  <p class="desc">Shuffle uses the <strong>exact same long–short triplet split</strong> as swing, but in a blues or rock context it sounds heavier and earthier. The downbeats hit harder. Think "stomping" vs. swing's "bouncing."</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sh0">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh2">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh3">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh5">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh6">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh8">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh9">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh11">pty</div><div class="syl-sub">short</div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-shuffle"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-shuffle"><div class="cell on" id="shuffle-cell-0"><div class="dot"></div></div><div class="cell" id="shuffle-cell-1"></div><div class="cell on" id="shuffle-cell-2"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-3"><div class="dot"></div></div><div class="cell" id="shuffle-cell-4"></div><div class="cell on" id="shuffle-cell-5"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-6"><div class="dot"></div></div><div class="cell" id="shuffle-cell-7"></div><div class="cell on" id="shuffle-cell-8"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-9"><div class="dot"></div></div><div class="cell" id="shuffle-cell-10"></div><div class="cell on" id="shuffle-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-shuffle" onclick="togglePlay('shuffle')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="80" step="1" id="tempo-shuffle" oninput="document.getElementById('tval-shuffle').textContent=this.value"><span class="tempo-val" id="tval-shuffle">80</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Johnny B. Goode</div><div class="ex-artist">Chuck Berry</div><div class="ex-note">The definitive rock shuffle in the guitar riff</div></div>
+    <div class="ex-item"><div class="ex-title">Hound Dog</div><div class="ex-artist">Elvis Presley</div><div class="ex-note">Driving 12/8 shuffle feel throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Come Together</div><div class="ex-artist">The Beatles</div><div class="ex-note">Ringo's drums shuffle on the hi-hat</div></div>
+    <div class="ex-item"><div class="ex-title">Superstition</div><div class="ex-artist">Stevie Wonder</div><div class="ex-note">Funk shuffle — clavinet locks into the groove</div></div>
+  </div>
+</div>
+
+<!-- TRESILLO -->
+<div class="panel" id="panel-tresillo">
+  <p class="desc">Tresillo is a <strong>3+3+2 pattern</strong> over 8 eighth-note slots. Three hits that don't land where you expect: slot 1, slot 4, and slot 7. It creates a "push-pull" tension — the backbone of reggaeton, Latin pop, and hip-hop.</p>
+  <p class="section-label">Say this out loud — clap on CAR</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="tr0">CAR</div><div class="syl-sub">slot 1 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr1" style="opacity:0.3">ni</div><div class="syl-sub">2</div></div>
+    <div class="syl"><div class="syl-word" id="tr2" style="opacity:0.3">val</div><div class="syl-sub">3</div></div>
+    <div class="syl"><div class="syl-word" id="tr3">CAR</div><div class="syl-sub">slot 4 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr4" style="opacity:0.3">ni</div><div class="syl-sub">5</div></div>
+    <div class="syl"><div class="syl-word" id="tr5" style="opacity:0.3">val</div><div class="syl-sub">6</div></div>
+    <div class="syl"><div class="syl-word" id="tr6">CAR</div><div class="syl-sub">slot 7 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr7" style="opacity:0.3">go</div><div class="syl-sub">8</div></div>
+  </div>
+  <p class="section-label">Beat grid — 8 eighth-note slots, 3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-tresillo"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div></div><div class="beat-grid" id="grid-tresillo"><div class="cell on" id="tresillo-cell-0"><div class="dot"></div></div><div class="cell" id="tresillo-cell-1"></div><div class="cell" id="tresillo-cell-2"></div><div class="cell on" id="tresillo-cell-3"><div class="dot"></div></div><div class="cell" id="tresillo-cell-4"></div><div class="cell" id="tresillo-cell-5"></div><div class="cell on" id="tresillo-cell-6"><div class="dot"></div></div><div class="cell" id="tresillo-cell-7"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-tresillo" onclick="togglePlay('tresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-tresillo" oninput="document.getElementById('tval-tresillo').textContent=this.value"><span class="tempo-val" id="tval-tresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Despacito</div><div class="ex-artist">Luis Fonsi ft. Daddy Yankee</div><div class="ex-note">Dembow kick is pure tresillo — listen for the bass</div></div>
+    <div class="ex-item"><div class="ex-title">Shape of You</div><div class="ex-artist">Ed Sheeran</div><div class="ex-note">The marimba intro spells out the tresillo pattern exactly</div></div>
+    <div class="ex-item"><div class="ex-title">Lean On</div><div class="ex-artist">Major Lazer &amp; DJ Snake</div><div class="ex-note">EDM tresillo — feel the 3+3+2 in the drop</div></div>
+    <div class="ex-item"><div class="ex-title">Bad Guy</div><div class="ex-artist">Billie Eilish</div><div class="ex-note">Synth bass uses tresillo displacement in the verse</div></div>
+  </div>
+</div>
+
+<!-- DOUBLE TRESILLO -->
+<div class="panel" id="panel-doubletresillo">
+  <p class="desc">Double tresillo stacks <strong>two tresillo cells back-to-back</strong> across 16 sixteenth notes: 3+3+2+3+3+2. Six hits per bar — relentlessly forward-pushing. It's the engine of trap hi-hats and Afrobeats percussion.</p>
+  <p class="section-label">Say this out loud — two rounds of CAR·ni·val CAR·ni·val CAR·go</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="dt0">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="dt8">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt9" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt10" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt11">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt12" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt13" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt14">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt15" style="opacity:0.3">go</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 sixteenth-note slots, 3+3+2+3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-doubletresillo"><div class="beat-lbl">1</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">2</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">3</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">4</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div></div><div class="beat-grid" id="grid-doubletresillo"><div class="cell on" id="doubletresillo-cell-0"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-1"></div><div class="cell" id="doubletresillo-cell-2"></div><div class="cell on" id="doubletresillo-cell-3"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-4"></div><div class="cell" id="doubletresillo-cell-5"></div><div class="cell on" id="doubletresillo-cell-6"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-7"></div><div class="cell on" id="doubletresillo-cell-8"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-9"></div><div class="cell" id="doubletresillo-cell-10"></div><div class="cell on" id="doubletresillo-cell-11"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-12"></div><div class="cell" id="doubletresillo-cell-13"></div><div class="cell on" id="doubletresillo-cell-14"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-doubletresillo" onclick="togglePlay('doubletresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-doubletresillo" oninput="document.getElementById('tval-doubletresillo').textContent=this.value"><span class="tempo-val" id="tval-doubletresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">God's Plan</div><div class="ex-artist">Drake</div><div class="ex-note">Trap hi-hat pattern locks into a double tresillo grid</div></div>
+    <div class="ex-item"><div class="ex-title">Mi Gente</div><div class="ex-artist">J Balvin &amp; Willy William</div><div class="ex-note">Percussion runs a full double tresillo cycle per bar</div></div>
+    <div class="ex-item"><div class="ex-title">One Dance</div><div class="ex-artist">Drake ft. WizKid</div><div class="ex-note">Afrobeats double tresillo in the kick and shaker</div></div>
+    <div class="ex-item"><div class="ex-title">Rockstar</div><div class="ex-artist">Post Malone ft. 21 Savage</div><div class="ex-note">Trap hi-hats trace the 3+3+2+3+3+2 shape</div></div>
+  </div>
+</div>
+
+<!-- SON CLAVE -->
+<div class="panel" id="panel-sonclave">
+  <p class="desc">Son clave (3-2) is a <strong>two-bar pattern</strong> — 16 eighth-note slots per cycle. Bar 1 is the "3-side" (tresillo = three hits), bar 2 is the "2-side" (two hits on beats 2 and 3). It's the rhythmic foundation of salsa, mambo, and Latin pop. The bar line is marked in blue.</p>
+  <p class="section-label">Clap on CAR (bar 1) and BOM (bar 2)</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sc0">CAR</div><div class="syl-sub">● B1</div></div>
+    <div class="syl"><div class="syl-word" id="sc1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="sc8" style="opacity:0.3">·</div><div class="syl-sub">B2</div></div>
+    <div class="syl"><div class="syl-word" id="sc9" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc10">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc11" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc12">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc13" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc14" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc15" style="opacity:0.3">·</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 eighth-note slots, 2 bars (3-side | 2-side)</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-sonclave"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div><div class="beat-lbl bar2">1</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">2</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">3</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">4</div><div class="beat-lbl bar2">+</div></div><div class="beat-grid" id="grid-sonclave"><div class="cell on" id="sonclave-cell-0"><div class="dot"></div></div><div class="cell" id="sonclave-cell-1"></div><div class="cell" id="sonclave-cell-2"></div><div class="cell on" id="sonclave-cell-3"><div class="dot"></div></div><div class="cell" id="sonclave-cell-4"></div><div class="cell" id="sonclave-cell-5"></div><div class="cell on" id="sonclave-cell-6"><div class="dot"></div></div><div class="cell" id="sonclave-cell-7"></div><div class="cell bar2-start" id="sonclave-cell-8"></div><div class="cell" id="sonclave-cell-9"></div><div class="cell on" id="sonclave-cell-10"><div class="dot"></div></div><div class="cell" id="sonclave-cell-11"></div><div class="cell on" id="sonclave-cell-12"><div class="dot"></div></div><div class="cell" id="sonclave-cell-13"></div><div class="cell" id="sonclave-cell-14"></div><div class="cell" id="sonclave-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-sonclave" onclick="togglePlay('sonclave')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="100" step="1" id="tempo-sonclave" oninput="document.getElementById('tval-sonclave').textContent=this.value"><span class="tempo-val" id="tval-sonclave">123</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Livin' la Vida Loca</div><div class="ex-artist">Ricky Martin</div><div class="ex-note">The conga and percussion spell out the son clave clearly</div></div>
+    <div class="ex-item"><div class="ex-title">Oye Como Va</div><div class="ex-artist">Santana</div><div class="ex-note">Classic Afro-Cuban son clave in the timbales</div></div>
+    <div class="ex-item"><div class="ex-title">Conga</div><div class="ex-artist">Gloria Estefan &amp; Miami Sound Machine</div><div class="ex-note">Clave pattern audible in the rhythm track throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Bamboleo</div><div class="ex-artist">Gipsy Kings</div><div class="ex-note">Rumba feel built on a clave skeleton</div></div>
+  </div>
+</div>
+
+<script>
+const ALL = ['swing','shuffle','tresillo','doubletresillo','sonclave'];
+
+const RHYTHMS = {
+  swing: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,3,6,9],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sw0','sw1','sw2','sw3','sw4','sw5','sw6','sw7','sw8','sw9','sw10','sw11'],
+    freqHi: 900, freqLo: 600, slotDiv: 3,
+    gridEl: 'grid-swing', lblEl: 'lbl-swing', btnEl: 'btn-swing', tempoEl: 'tempo-swing'
+  },
+  shuffle: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,6],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sh0','sh1','sh2','sh3','sh4','sh5','sh6','sh7','sh8','sh9','sh10','sh11'],
+    freqHi: 200, freqLo: 120, slotDiv: 3,
+    gridEl: 'grid-shuffle', lblEl: 'lbl-shuffle', btnEl: 'btn-shuffle', tempoEl: 'tempo-shuffle'
+  },
+  tresillo: {
+    slots: 8, hits: [0,3,6], accents: [0,3,6],
+    beatLabels: ['1','+','2','+','3','+','4','+'],
+    bar2Start: null,
+    mnemonicIds: ['tr0','tr1','tr2','tr3','tr4','tr5','tr6','tr7'],
+    freqHi: 500, freqLo: 320, slotDiv: 2,
+    gridEl: 'grid-tresillo', lblEl: 'lbl-tresillo', btnEl: 'btn-tresillo', tempoEl: 'tempo-tresillo'
+  },
+  doubletresillo: {
+    slots: 16, hits: [0,3,6,8,11,14], accents: [0,8],
+    beatLabels: ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'],
+    bar2Start: null,
+    mnemonicIds: ['dt0','dt1','dt2','dt3','dt4','dt5','dt6','dt7','dt8','dt9','dt10','dt11','dt12','dt13','dt14','dt15'],
+    freqHi: 520, freqLo: 330, slotDiv: 4,
+    gridEl: 'grid-doubletresillo', lblEl: 'lbl-doubletresillo', btnEl: 'btn-doubletresillo', tempoEl: 'tempo-doubletresillo'
+  },
+  sonclave: {
+    slots: 16, hits: [0,3,6,10,12], accents: [0,10],
+    beatLabels: ['1','+','2','+','3','+','4','+','1','+','2','+','3','+','4','+'],
+    bar2Start: 8,
+    mnemonicIds: ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7','sc8','sc9','sc10','sc11','sc12','sc13','sc14','sc15'],
+    freqHi: 620, freqLo: 380, slotDiv: 2,
+    gridEl: 'grid-sonclave', lblEl: 'lbl-sonclave', btnEl: 'btn-sonclave', tempoEl: 'tempo-sonclave'
+  }
+};
+
+let audioCtx = null, timers = {}, playing = {};
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick(freq, gain, time) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(ctx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  env.gain.setValueAtTime(gain, time);
+  env.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+}
+
+function buildGrid(name) {
+  const r = RHYTHMS[name];
+  const grid = document.getElementById(r.gridEl);
+  const lbl = document.getElementById(r.lblEl);
+  grid.innerHTML = ''; lbl.innerHTML = '';
+  for (let i = 0; i < r.slots; i++) {
+    const l = document.createElement('div');
+    l.className = 'beat-lbl' + (r.bar2Start && i >= r.bar2Start ? ' bar2' : '');
+    l.textContent = r.beatLabels[i];
+    lbl.appendChild(l);
+    const cell = document.createElement('div');
+    let cls = 'cell' + (r.hits.includes(i) ? ' on' : '');
+    if (r.bar2Start && i === r.bar2Start) cls += ' bar2-start';
+    cell.className = cls;
+    cell.id = name + '-cell-' + i;
+    if (r.hits.includes(i)) { const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot); }
+    grid.appendChild(cell);
+  }
+}
+
+function clearCell(name, i) {
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (!cell) return;
+  cell.classList.remove('playing');
+  if (RHYTHMS[name].hits.includes(i)) cell.classList.add('on');
+}
+
+function highlightCell(name, i) {
+  const r = RHYTHMS[name];
+  for (let j = 0; j < r.slots; j++) clearCell(name, j);
+  r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (cell) { cell.classList.add('playing'); cell.classList.remove('on'); }
+  const mel = document.getElementById(r.mnemonicIds[i]);
+  if (mel) mel.classList.add(r.accents.includes(i) ? 'accent' : 'hit');
+}
+
+function scheduleRhythm(name) {
+  const r = RHYTHMS[name];
+  const bpm = parseInt(document.getElementById(r.tempoEl).value);
+  const beatMs = 60000 / bpm;
+  const slotMs = beatMs / r.slotDiv;
+  let step = 0;
+  function tick() {
+    if (!playing[name]) return;
+    highlightCell(name, step);
+    if (r.hits.includes(step)) {
+      const ctx = getAudio();
+      const freq = r.accents.includes(step) ? r.freqHi : r.freqLo;
+      const gain = r.accents.includes(step) ? 0.55 : 0.32;
+      playClick(freq, gain, ctx.currentTime);
+    }
+    step = (step + 1) % r.slots;
+    timers[name] = setTimeout(tick, slotMs);
+  }
+  tick();
+}
+
+function togglePlay(name) {
+  if (playing[name]) {
+    playing[name] = false;
+    clearTimeout(timers[name]);
+    const r = RHYTHMS[name];
+    for (let i = 0; i < r.slots; i++) clearCell(name, i);
+    r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+    document.getElementById(r.btnEl).textContent = '▶ Play';
+    document.getElementById(r.btnEl).classList.remove('playing');
+  } else {
+    ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+    playing[name] = true;
+    document.getElementById(RHYTHMS[name].btnEl).textContent = '■ Stop';
+    document.getElementById(RHYTHMS[name].btnEl).classList.add('playing');
+    scheduleRhythm(name);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ALL[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+}
+
+ALL.forEach(name => buildGrid(name));
+</script>
+
+
+</body>
+<h1>Rhythm Pattern Trainer</h1>
+<p class="subtitle">Play each pattern and say the mnemonics aloud — grid and syllables light up together</p>
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('swing')">Swing</div>
+  <div class="tab" onclick="switchTab('shuffle')">Shuffle</div>
+  <div class="tab" onclick="switchTab('tresillo')">Tresillo</div>
+  <div class="tab" onclick="switchTab('doubletresillo')">Double Tresillo</div>
+  <div class="tab" onclick="switchTab('sonclave')">Son Clave</div>
+</div>
+<!-- SWING -->
+<div class="panel active" id="panel-swing">
+  <p class="desc">Swing divides each beat into a <strong>long–short triplet pair</strong>. Think of each beat as a pie cut into three slices — you land on slice 1 and slice 3, skipping the middle. The result is a lilting bounce.</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sw0">TRIP</div><div class="syl-sub">beat 1</div></div>
+    <div class="syl"><div class="syl-word" id="sw1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw2">let</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sw3">TRIP</div><div class="syl-sub">beat 2</div></div>
+    <div class="syl"><div class="syl-word" id="sw4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw5">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw6">TRIP</div><div class="syl-sub">beat 3</div></div>
+    <div class="syl"><div class="syl-word" id="sw7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw8">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw9">TRIP</div><div class="syl-sub">beat 4</div></div>
+    <div class="syl"><div class="syl-word" id="sw10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw11">let</div><div class="syl-sub"></div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-swing"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-swing"><div class="cell on" id="swing-cell-0"><div class="dot"></div></div><div class="cell" id="swing-cell-1"></div><div class="cell on" id="swing-cell-2"><div class="dot"></div></div><div class="cell on" id="swing-cell-3"><div class="dot"></div></div><div class="cell" id="swing-cell-4"></div><div class="cell on" id="swing-cell-5"><div class="dot"></div></div><div class="cell on" id="swing-cell-6"><div class="dot"></div></div><div class="cell" id="swing-cell-7"></div><div class="cell on" id="swing-cell-8"><div class="dot"></div></div><div class="cell on" id="swing-cell-9"><div class="dot"></div></div><div class="cell" id="swing-cell-10"></div><div class="cell on" id="swing-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-swing" onclick="togglePlay('swing')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="90" step="1" id="tempo-swing" oninput="document.getElementById('tval-swing').textContent=this.value"><span class="tempo-val" id="tval-swing">90</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Fly Me to the Moon</div><div class="ex-artist">Frank Sinatra</div><div class="ex-note">Hi-hat and bass walk — pure textbook swing</div></div>
+    <div class="ex-item"><div class="ex-title">Feeling Good</div><div class="ex-artist">Nina Simone / Michael Bublé</div><div class="ex-note">Orchestral swing on every 8th note</div></div>
+    <div class="ex-item"><div class="ex-title">Can't Stop the Feeling</div><div class="ex-artist">Justin Timberlake</div><div class="ex-note">Funk-swing — lighter than shuffle, very danceable</div></div>
+    <div class="ex-item"><div class="ex-title">Sing Sing Sing</div><div class="ex-artist">Benny Goodman</div><div class="ex-note">Iconic big-band swing — listen for the drums</div></div>
+  </div>
+</div>
+<!-- SHUFFLE -->
+<div class="panel" id="panel-shuffle">
+  <p class="desc">Shuffle uses the <strong>exact same long–short triplet split</strong> as swing, but in a blues or rock context it sounds heavier and earthier. The downbeats hit harder. Think "stomping" vs. swing's "bouncing."</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sh0">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh2">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh3">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh5">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh6">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh8">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh9">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh11">pty</div><div class="syl-sub">short</div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-shuffle"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-shuffle"><div class="cell on" id="shuffle-cell-0"><div class="dot"></div></div><div class="cell" id="shuffle-cell-1"></div><div class="cell on" id="shuffle-cell-2"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-3"><div class="dot"></div></div><div class="cell" id="shuffle-cell-4"></div><div class="cell on" id="shuffle-cell-5"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-6"><div class="dot"></div></div><div class="cell" id="shuffle-cell-7"></div><div class="cell on" id="shuffle-cell-8"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-9"><div class="dot"></div></div><div class="cell" id="shuffle-cell-10"></div><div class="cell on" id="shuffle-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-shuffle" onclick="togglePlay('shuffle')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="80" step="1" id="tempo-shuffle" oninput="document.getElementById('tval-shuffle').textContent=this.value"><span class="tempo-val" id="tval-shuffle">80</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Johnny B. Goode</div><div class="ex-artist">Chuck Berry</div><div class="ex-note">The definitive rock shuffle in the guitar riff</div></div>
+    <div class="ex-item"><div class="ex-title">Hound Dog</div><div class="ex-artist">Elvis Presley</div><div class="ex-note">Driving 12/8 shuffle feel throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Come Together</div><div class="ex-artist">The Beatles</div><div class="ex-note">Ringo's drums shuffle on the hi-hat</div></div>
+    <div class="ex-item"><div class="ex-title">Superstition</div><div class="ex-artist">Stevie Wonder</div><div class="ex-note">Funk shuffle — clavinet locks into the groove</div></div>
+  </div>
+</div>
+<!-- TRESILLO -->
+<div class="panel" id="panel-tresillo">
+  <p class="desc">Tresillo is a <strong>3+3+2 pattern</strong> over 8 eighth-note slots. Three hits that don't land where you expect: slot 1, slot 4, and slot 7. It creates a "push-pull" tension — the backbone of reggaeton, Latin pop, and hip-hop.</p>
+  <p class="section-label">Say this out loud — clap on CAR</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="tr0">CAR</div><div class="syl-sub">slot 1 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr1" style="opacity:0.3">ni</div><div class="syl-sub">2</div></div>
+    <div class="syl"><div class="syl-word" id="tr2" style="opacity:0.3">val</div><div class="syl-sub">3</div></div>
+    <div class="syl"><div class="syl-word" id="tr3">CAR</div><div class="syl-sub">slot 4 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr4" style="opacity:0.3">ni</div><div class="syl-sub">5</div></div>
+    <div class="syl"><div class="syl-word" id="tr5" style="opacity:0.3">val</div><div class="syl-sub">6</div></div>
+    <div class="syl"><div class="syl-word" id="tr6">CAR</div><div class="syl-sub">slot 7 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr7" style="opacity:0.3">go</div><div class="syl-sub">8</div></div>
+  </div>
+  <p class="section-label">Beat grid — 8 eighth-note slots, 3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-tresillo"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div></div><div class="beat-grid" id="grid-tresillo"><div class="cell on" id="tresillo-cell-0"><div class="dot"></div></div><div class="cell" id="tresillo-cell-1"></div><div class="cell" id="tresillo-cell-2"></div><div class="cell on" id="tresillo-cell-3"><div class="dot"></div></div><div class="cell" id="tresillo-cell-4"></div><div class="cell" id="tresillo-cell-5"></div><div class="cell on" id="tresillo-cell-6"><div class="dot"></div></div><div class="cell" id="tresillo-cell-7"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-tresillo" onclick="togglePlay('tresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-tresillo" oninput="document.getElementById('tval-tresillo').textContent=this.value"><span class="tempo-val" id="tval-tresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Despacito</div><div class="ex-artist">Luis Fonsi ft. Daddy Yankee</div><div class="ex-note">Dembow kick is pure tresillo — listen for the bass</div></div>
+    <div class="ex-item"><div class="ex-title">Shape of You</div><div class="ex-artist">Ed Sheeran</div><div class="ex-note">The marimba intro spells out the tresillo pattern exactly</div></div>
+    <div class="ex-item"><div class="ex-title">Lean On</div><div class="ex-artist">Major Lazer &amp; DJ Snake</div><div class="ex-note">EDM tresillo — feel the 3+3+2 in the drop</div></div>
+    <div class="ex-item"><div class="ex-title">Bad Guy</div><div class="ex-artist">Billie Eilish</div><div class="ex-note">Synth bass uses tresillo displacement in the verse</div></div>
+  </div>
+</div>
+<!-- DOUBLE TRESILLO -->
+<div class="panel" id="panel-doubletresillo">
+  <p class="desc">Double tresillo stacks <strong>two tresillo cells back-to-back</strong> across 16 sixteenth notes: 3+3+2+3+3+2. Six hits per bar — relentlessly forward-pushing. It's the engine of trap hi-hats and Afrobeats percussion.</p>
+  <p class="section-label">Say this out loud — two rounds of CAR·ni·val CAR·ni·val CAR·go</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="dt0">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="dt8">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt9" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt10" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt11">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt12" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt13" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt14">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt15" style="opacity:0.3">go</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 sixteenth-note slots, 3+3+2+3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-doubletresillo"><div class="beat-lbl">1</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">2</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">3</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">4</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div></div><div class="beat-grid" id="grid-doubletresillo"><div class="cell on" id="doubletresillo-cell-0"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-1"></div><div class="cell" id="doubletresillo-cell-2"></div><div class="cell on" id="doubletresillo-cell-3"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-4"></div><div class="cell" id="doubletresillo-cell-5"></div><div class="cell on" id="doubletresillo-cell-6"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-7"></div><div class="cell on" id="doubletresillo-cell-8"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-9"></div><div class="cell" id="doubletresillo-cell-10"></div><div class="cell on" id="doubletresillo-cell-11"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-12"></div><div class="cell" id="doubletresillo-cell-13"></div><div class="cell on" id="doubletresillo-cell-14"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-doubletresillo" onclick="togglePlay('doubletresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-doubletresillo" oninput="document.getElementById('tval-doubletresillo').textContent=this.value"><span class="tempo-val" id="tval-doubletresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">God's Plan</div><div class="ex-artist">Drake</div><div class="ex-note">Trap hi-hat pattern locks into a double tresillo grid</div></div>
+    <div class="ex-item"><div class="ex-title">Mi Gente</div><div class="ex-artist">J Balvin &amp; Willy William</div><div class="ex-note">Percussion runs a full double tresillo cycle per bar</div></div>
+    <div class="ex-item"><div class="ex-title">One Dance</div><div class="ex-artist">Drake ft. WizKid</div><div class="ex-note">Afrobeats double tresillo in the kick and shaker</div></div>
+    <div class="ex-item"><div class="ex-title">Rockstar</div><div class="ex-artist">Post Malone ft. 21 Savage</div><div class="ex-note">Trap hi-hats trace the 3+3+2+3+3+2 shape</div></div>
+  </div>
+</div>
+<!-- SON CLAVE -->
+<div class="panel" id="panel-sonclave">
+  <p class="desc">Son clave (3-2) is a <strong>two-bar pattern</strong> — 16 eighth-note slots per cycle. Bar 1 is the "3-side" (tresillo = three hits), bar 2 is the "2-side" (two hits on beats 2 and 3). It's the rhythmic foundation of salsa, mambo, and Latin pop. The bar line is marked in blue.</p>
+  <p class="section-label">Clap on CAR (bar 1) and BOM (bar 2)</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sc0">CAR</div><div class="syl-sub">● B1</div></div>
+    <div class="syl"><div class="syl-word" id="sc1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="sc8" style="opacity:0.3">·</div><div class="syl-sub">B2</div></div>
+    <div class="syl"><div class="syl-word" id="sc9" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc10">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc11" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc12">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc13" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc14" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc15" style="opacity:0.3">·</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 eighth-note slots, 2 bars (3-side | 2-side)</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-sonclave"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div><div class="beat-lbl bar2">1</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">2</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">3</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">4</div><div class="beat-lbl bar2">+</div></div><div class="beat-grid" id="grid-sonclave"><div class="cell on" id="sonclave-cell-0"><div class="dot"></div></div><div class="cell" id="sonclave-cell-1"></div><div class="cell" id="sonclave-cell-2"></div><div class="cell on" id="sonclave-cell-3"><div class="dot"></div></div><div class="cell" id="sonclave-cell-4"></div><div class="cell" id="sonclave-cell-5"></div><div class="cell on" id="sonclave-cell-6"><div class="dot"></div></div><div class="cell" id="sonclave-cell-7"></div><div class="cell bar2-start" id="sonclave-cell-8"></div><div class="cell" id="sonclave-cell-9"></div><div class="cell on" id="sonclave-cell-10"><div class="dot"></div></div><div class="cell" id="sonclave-cell-11"></div><div class="cell on" id="sonclave-cell-12"><div class="dot"></div></div><div class="cell" id="sonclave-cell-13"></div><div class="cell" id="sonclave-cell-14"></div><div class="cell" id="sonclave-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-sonclave" onclick="togglePlay('sonclave')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="100" step="1" id="tempo-sonclave" oninput="document.getElementById('tval-sonclave').textContent=this.value"><span class="tempo-val" id="tval-sonclave">123</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Livin' la Vida Loca</div><div class="ex-artist">Ricky Martin</div><div class="ex-note">The conga and percussion spell out the son clave clearly</div></div>
+    <div class="ex-item"><div class="ex-title">Oye Como Va</div><div class="ex-artist">Santana</div><div class="ex-note">Classic Afro-Cuban son clave in the timbales</div></div>
+    <div class="ex-item"><div class="ex-title">Conga</div><div class="ex-artist">Gloria Estefan &amp; Miami Sound Machine</div><div class="ex-note">Clave pattern audible in the rhythm track throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Bamboleo</div><div class="ex-artist">Gipsy Kings</div><div class="ex-note">Rumba feel built on a clave skeleton</div></div>
+  </div>
+</div>
+<script>
+const ALL = ['swing','shuffle','tresillo','doubletresillo','sonclave'];
+
+const RHYTHMS = {
+  swing: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,3,6,9],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sw0','sw1','sw2','sw3','sw4','sw5','sw6','sw7','sw8','sw9','sw10','sw11'],
+    freqHi: 900, freqLo: 600, slotDiv: 3,
+    gridEl: 'grid-swing', lblEl: 'lbl-swing', btnEl: 'btn-swing', tempoEl: 'tempo-swing'
+  },
+  shuffle: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,6],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sh0','sh1','sh2','sh3','sh4','sh5','sh6','sh7','sh8','sh9','sh10','sh11'],
+    freqHi: 200, freqLo: 120, slotDiv: 3,
+    gridEl: 'grid-shuffle', lblEl: 'lbl-shuffle', btnEl: 'btn-shuffle', tempoEl: 'tempo-shuffle'
+  },
+  tresillo: {
+    slots: 8, hits: [0,3,6], accents: [0,3,6],
+    beatLabels: ['1','+','2','+','3','+','4','+'],
+    bar2Start: null,
+    mnemonicIds: ['tr0','tr1','tr2','tr3','tr4','tr5','tr6','tr7'],
+    freqHi: 500, freqLo: 320, slotDiv: 2,
+    gridEl: 'grid-tresillo', lblEl: 'lbl-tresillo', btnEl: 'btn-tresillo', tempoEl: 'tempo-tresillo'
+  },
+  doubletresillo: {
+    slots: 16, hits: [0,3,6,8,11,14], accents: [0,8],
+    beatLabels: ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'],
+    bar2Start: null,
+    mnemonicIds: ['dt0','dt1','dt2','dt3','dt4','dt5','dt6','dt7','dt8','dt9','dt10','dt11','dt12','dt13','dt14','dt15'],
+    freqHi: 520, freqLo: 330, slotDiv: 4,
+    gridEl: 'grid-doubletresillo', lblEl: 'lbl-doubletresillo', btnEl: 'btn-doubletresillo', tempoEl: 'tempo-doubletresillo'
+  },
+  sonclave: {
+    slots: 16, hits: [0,3,6,10,12], accents: [0,10],
+    beatLabels: ['1','+','2','+','3','+','4','+','1','+','2','+','3','+','4','+'],
+    bar2Start: 8,
+    mnemonicIds: ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7','sc8','sc9','sc10','sc11','sc12','sc13','sc14','sc15'],
+    freqHi: 620, freqLo: 380, slotDiv: 2,
+    gridEl: 'grid-sonclave', lblEl: 'lbl-sonclave', btnEl: 'btn-sonclave', tempoEl: 'tempo-sonclave'
+  }
+};
+
+let audioCtx = null, timers = {}, playing = {};
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick(freq, gain, time) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(ctx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  env.gain.setValueAtTime(gain, time);
+  env.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+}
+
+function buildGrid(name) {
+  const r = RHYTHMS[name];
+  const grid = document.getElementById(r.gridEl);
+  const lbl = document.getElementById(r.lblEl);
+  grid.innerHTML = ''; lbl.innerHTML = '';
+  for (let i = 0; i < r.slots; i++) {
+    const l = document.createElement('div');
+    l.className = 'beat-lbl' + (r.bar2Start && i >= r.bar2Start ? ' bar2' : '');
+    l.textContent = r.beatLabels[i];
+    lbl.appendChild(l);
+    const cell = document.createElement('div');
+    let cls = 'cell' + (r.hits.includes(i) ? ' on' : '');
+    if (r.bar2Start && i === r.bar2Start) cls += ' bar2-start';
+    cell.className = cls;
+    cell.id = name + '-cell-' + i;
+    if (r.hits.includes(i)) { const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot); }
+    grid.appendChild(cell);
+  }
+}
+
+function clearCell(name, i) {
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (!cell) return;
+  cell.classList.remove('playing');
+  if (RHYTHMS[name].hits.includes(i)) cell.classList.add('on');
+}
+
+function highlightCell(name, i) {
+  const r = RHYTHMS[name];
+  for (let j = 0; j < r.slots; j++) clearCell(name, j);
+  r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (cell) { cell.classList.add('playing'); cell.classList.remove('on'); }
+  const mel = document.getElementById(r.mnemonicIds[i]);
+  if (mel) mel.classList.add(r.accents.includes(i) ? 'accent' : 'hit');
+}
+
+function scheduleRhythm(name) {
+  const r = RHYTHMS[name];
+  const bpm = parseInt(document.getElementById(r.tempoEl).value);
+  const beatMs = 60000 / bpm;
+  const slotMs = beatMs / r.slotDiv;
+  let step = 0;
+  function tick() {
+    if (!playing[name]) return;
+    highlightCell(name, step);
+    if (r.hits.includes(step)) {
+      const ctx = getAudio();
+      const freq = r.accents.includes(step) ? r.freqHi : r.freqLo;
+      const gain = r.accents.includes(step) ? 0.55 : 0.32;
+      playClick(freq, gain, ctx.currentTime);
+    }
+    step = (step + 1) % r.slots;
+    timers[name] = setTimeout(tick, slotMs);
+  }
+  tick();
+}
+
+function togglePlay(name) {
+  if (playing[name]) {
+    playing[name] = false;
+    clearTimeout(timers[name]);
+    const r = RHYTHMS[name];
+    for (let i = 0; i < r.slots; i++) clearCell(name, i);
+    r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+    document.getElementById(r.btnEl).textContent = '▶ Play';
+    document.getElementById(r.btnEl).classList.remove('playing');
+  } else {
+    ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+    playing[name] = true;
+    document.getElementById(RHYTHMS[name].btnEl).textContent = '■ Stop';
+    document.getElementById(RHYTHMS[name].btnEl).classList.add('playing');
+    scheduleRhythm(name);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ALL[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+}
+
+ALL.forEach(name => buildGrid(name));
+</script>
+<body>
+
+<h1>Rhythm Pattern Trainer</h1>
+<p class="subtitle">Play each pattern and say the mnemonics aloud — grid and syllables light up together</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('swing')">Swing</div>
+  <div class="tab" onclick="switchTab('shuffle')">Shuffle</div>
+  <div class="tab" onclick="switchTab('tresillo')">Tresillo</div>
+  <div class="tab" onclick="switchTab('doubletresillo')">Double Tresillo</div>
+  <div class="tab" onclick="switchTab('sonclave')">Son Clave</div>
+</div>
+
+<!-- SWING -->
+<div class="panel active" id="panel-swing">
+  <p class="desc">Swing divides each beat into a <strong>long–short triplet pair</strong>. Think of each beat as a pie cut into three slices — you land on slice 1 and slice 3, skipping the middle. The result is a lilting bounce.</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sw0">TRIP</div><div class="syl-sub">beat 1</div></div>
+    <div class="syl"><div class="syl-word" id="sw1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw2">let</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sw3">TRIP</div><div class="syl-sub">beat 2</div></div>
+    <div class="syl"><div class="syl-word" id="sw4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw5">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw6">TRIP</div><div class="syl-sub">beat 3</div></div>
+    <div class="syl"><div class="syl-word" id="sw7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw8">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw9">TRIP</div><div class="syl-sub">beat 4</div></div>
+    <div class="syl"><div class="syl-word" id="sw10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw11">let</div><div class="syl-sub"></div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-swing"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-swing"><div class="cell on" id="swing-cell-0"><div class="dot"></div></div><div class="cell" id="swing-cell-1"></div><div class="cell on" id="swing-cell-2"><div class="dot"></div></div><div class="cell on" id="swing-cell-3"><div class="dot"></div></div><div class="cell" id="swing-cell-4"></div><div class="cell on" id="swing-cell-5"><div class="dot"></div></div><div class="cell on" id="swing-cell-6"><div class="dot"></div></div><div class="cell" id="swing-cell-7"></div><div class="cell on" id="swing-cell-8"><div class="dot"></div></div><div class="cell on" id="swing-cell-9"><div class="dot"></div></div><div class="cell" id="swing-cell-10"></div><div class="cell on" id="swing-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-swing" onclick="togglePlay('swing')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="90" step="1" id="tempo-swing" oninput="document.getElementById('tval-swing').textContent=this.value"><span class="tempo-val" id="tval-swing">90</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Fly Me to the Moon</div><div class="ex-artist">Frank Sinatra</div><div class="ex-note">Hi-hat and bass walk — pure textbook swing</div></div>
+    <div class="ex-item"><div class="ex-title">Feeling Good</div><div class="ex-artist">Nina Simone / Michael Bublé</div><div class="ex-note">Orchestral swing on every 8th note</div></div>
+    <div class="ex-item"><div class="ex-title">Can't Stop the Feeling</div><div class="ex-artist">Justin Timberlake</div><div class="ex-note">Funk-swing — lighter than shuffle, very danceable</div></div>
+    <div class="ex-item"><div class="ex-title">Sing Sing Sing</div><div class="ex-artist">Benny Goodman</div><div class="ex-note">Iconic big-band swing — listen for the drums</div></div>
+  </div>
+</div>
+
+<!-- SHUFFLE -->
+<div class="panel" id="panel-shuffle">
+  <p class="desc">Shuffle uses the <strong>exact same long–short triplet split</strong> as swing, but in a blues or rock context it sounds heavier and earthier. The downbeats hit harder. Think "stomping" vs. swing's "bouncing."</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sh0">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh2">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh3">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh5">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh6">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh8">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh9">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh11">pty</div><div class="syl-sub">short</div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-shuffle"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-shuffle"><div class="cell on" id="shuffle-cell-0"><div class="dot"></div></div><div class="cell" id="shuffle-cell-1"></div><div class="cell on" id="shuffle-cell-2"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-3"><div class="dot"></div></div><div class="cell" id="shuffle-cell-4"></div><div class="cell on" id="shuffle-cell-5"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-6"><div class="dot"></div></div><div class="cell" id="shuffle-cell-7"></div><div class="cell on" id="shuffle-cell-8"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-9"><div class="dot"></div></div><div class="cell" id="shuffle-cell-10"></div><div class="cell on" id="shuffle-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-shuffle" onclick="togglePlay('shuffle')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="80" step="1" id="tempo-shuffle" oninput="document.getElementById('tval-shuffle').textContent=this.value"><span class="tempo-val" id="tval-shuffle">80</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Johnny B. Goode</div><div class="ex-artist">Chuck Berry</div><div class="ex-note">The definitive rock shuffle in the guitar riff</div></div>
+    <div class="ex-item"><div class="ex-title">Hound Dog</div><div class="ex-artist">Elvis Presley</div><div class="ex-note">Driving 12/8 shuffle feel throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Come Together</div><div class="ex-artist">The Beatles</div><div class="ex-note">Ringo's drums shuffle on the hi-hat</div></div>
+    <div class="ex-item"><div class="ex-title">Superstition</div><div class="ex-artist">Stevie Wonder</div><div class="ex-note">Funk shuffle — clavinet locks into the groove</div></div>
+  </div>
+</div>
+
+<!-- TRESILLO -->
+<div class="panel" id="panel-tresillo">
+  <p class="desc">Tresillo is a <strong>3+3+2 pattern</strong> over 8 eighth-note slots. Three hits that don't land where you expect: slot 1, slot 4, and slot 7. It creates a "push-pull" tension — the backbone of reggaeton, Latin pop, and hip-hop.</p>
+  <p class="section-label">Say this out loud — clap on CAR</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="tr0">CAR</div><div class="syl-sub">slot 1 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr1" style="opacity:0.3">ni</div><div class="syl-sub">2</div></div>
+    <div class="syl"><div class="syl-word" id="tr2" style="opacity:0.3">val</div><div class="syl-sub">3</div></div>
+    <div class="syl"><div class="syl-word" id="tr3">CAR</div><div class="syl-sub">slot 4 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr4" style="opacity:0.3">ni</div><div class="syl-sub">5</div></div>
+    <div class="syl"><div class="syl-word" id="tr5" style="opacity:0.3">val</div><div class="syl-sub">6</div></div>
+    <div class="syl"><div class="syl-word" id="tr6">CAR</div><div class="syl-sub">slot 7 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr7" style="opacity:0.3">go</div><div class="syl-sub">8</div></div>
+  </div>
+  <p class="section-label">Beat grid — 8 eighth-note slots, 3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-tresillo"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div></div><div class="beat-grid" id="grid-tresillo"><div class="cell on" id="tresillo-cell-0"><div class="dot"></div></div><div class="cell" id="tresillo-cell-1"></div><div class="cell" id="tresillo-cell-2"></div><div class="cell on" id="tresillo-cell-3"><div class="dot"></div></div><div class="cell" id="tresillo-cell-4"></div><div class="cell" id="tresillo-cell-5"></div><div class="cell on" id="tresillo-cell-6"><div class="dot"></div></div><div class="cell" id="tresillo-cell-7"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-tresillo" onclick="togglePlay('tresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-tresillo" oninput="document.getElementById('tval-tresillo').textContent=this.value"><span class="tempo-val" id="tval-tresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Despacito</div><div class="ex-artist">Luis Fonsi ft. Daddy Yankee</div><div class="ex-note">Dembow kick is pure tresillo — listen for the bass</div></div>
+    <div class="ex-item"><div class="ex-title">Shape of You</div><div class="ex-artist">Ed Sheeran</div><div class="ex-note">The marimba intro spells out the tresillo pattern exactly</div></div>
+    <div class="ex-item"><div class="ex-title">Lean On</div><div class="ex-artist">Major Lazer &amp; DJ Snake</div><div class="ex-note">EDM tresillo — feel the 3+3+2 in the drop</div></div>
+    <div class="ex-item"><div class="ex-title">Bad Guy</div><div class="ex-artist">Billie Eilish</div><div class="ex-note">Synth bass uses tresillo displacement in the verse</div></div>
+  </div>
+</div>
+
+<!-- DOUBLE TRESILLO -->
+<div class="panel" id="panel-doubletresillo">
+  <p class="desc">Double tresillo stacks <strong>two tresillo cells back-to-back</strong> across 16 sixteenth notes: 3+3+2+3+3+2. Six hits per bar — relentlessly forward-pushing. It's the engine of trap hi-hats and Afrobeats percussion.</p>
+  <p class="section-label">Say this out loud — two rounds of CAR·ni·val CAR·ni·val CAR·go</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="dt0">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="dt8">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt9" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt10" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt11">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt12" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt13" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt14">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt15" style="opacity:0.3">go</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 sixteenth-note slots, 3+3+2+3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-doubletresillo"><div class="beat-lbl">1</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">2</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">3</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">4</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div></div><div class="beat-grid" id="grid-doubletresillo"><div class="cell on" id="doubletresillo-cell-0"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-1"></div><div class="cell" id="doubletresillo-cell-2"></div><div class="cell on" id="doubletresillo-cell-3"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-4"></div><div class="cell" id="doubletresillo-cell-5"></div><div class="cell on" id="doubletresillo-cell-6"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-7"></div><div class="cell on" id="doubletresillo-cell-8"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-9"></div><div class="cell" id="doubletresillo-cell-10"></div><div class="cell on" id="doubletresillo-cell-11"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-12"></div><div class="cell" id="doubletresillo-cell-13"></div><div class="cell on" id="doubletresillo-cell-14"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-doubletresillo" onclick="togglePlay('doubletresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-doubletresillo" oninput="document.getElementById('tval-doubletresillo').textContent=this.value"><span class="tempo-val" id="tval-doubletresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">God's Plan</div><div class="ex-artist">Drake</div><div class="ex-note">Trap hi-hat pattern locks into a double tresillo grid</div></div>
+    <div class="ex-item"><div class="ex-title">Mi Gente</div><div class="ex-artist">J Balvin &amp; Willy William</div><div class="ex-note">Percussion runs a full double tresillo cycle per bar</div></div>
+    <div class="ex-item"><div class="ex-title">One Dance</div><div class="ex-artist">Drake ft. WizKid</div><div class="ex-note">Afrobeats double tresillo in the kick and shaker</div></div>
+    <div class="ex-item"><div class="ex-title">Rockstar</div><div class="ex-artist">Post Malone ft. 21 Savage</div><div class="ex-note">Trap hi-hats trace the 3+3+2+3+3+2 shape</div></div>
+  </div>
+</div>
+
+<!-- SON CLAVE -->
+<div class="panel" id="panel-sonclave">
+  <p class="desc">Son clave (3-2) is a <strong>two-bar pattern</strong> — 16 eighth-note slots per cycle. Bar 1 is the "3-side" (tresillo = three hits), bar 2 is the "2-side" (two hits on beats 2 and 3). It's the rhythmic foundation of salsa, mambo, and Latin pop. The bar line is marked in blue.</p>
+  <p class="section-label">Clap on CAR (bar 1) and BOM (bar 2)</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sc0">CAR</div><div class="syl-sub">● B1</div></div>
+    <div class="syl"><div class="syl-word" id="sc1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="sc8" style="opacity:0.3">·</div><div class="syl-sub">B2</div></div>
+    <div class="syl"><div class="syl-word" id="sc9" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc10">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc11" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc12">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc13" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc14" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc15" style="opacity:0.3">·</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 eighth-note slots, 2 bars (3-side | 2-side)</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-sonclave"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div><div class="beat-lbl bar2">1</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">2</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">3</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">4</div><div class="beat-lbl bar2">+</div></div><div class="beat-grid" id="grid-sonclave"><div class="cell on" id="sonclave-cell-0"><div class="dot"></div></div><div class="cell" id="sonclave-cell-1"></div><div class="cell" id="sonclave-cell-2"></div><div class="cell on" id="sonclave-cell-3"><div class="dot"></div></div><div class="cell" id="sonclave-cell-4"></div><div class="cell" id="sonclave-cell-5"></div><div class="cell on" id="sonclave-cell-6"><div class="dot"></div></div><div class="cell" id="sonclave-cell-7"></div><div class="cell bar2-start" id="sonclave-cell-8"></div><div class="cell" id="sonclave-cell-9"></div><div class="cell on" id="sonclave-cell-10"><div class="dot"></div></div><div class="cell" id="sonclave-cell-11"></div><div class="cell on" id="sonclave-cell-12"><div class="dot"></div></div><div class="cell" id="sonclave-cell-13"></div><div class="cell" id="sonclave-cell-14"></div><div class="cell" id="sonclave-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-sonclave" onclick="togglePlay('sonclave')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="100" step="1" id="tempo-sonclave" oninput="document.getElementById('tval-sonclave').textContent=this.value"><span class="tempo-val" id="tval-sonclave">123</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Livin' la Vida Loca</div><div class="ex-artist">Ricky Martin</div><div class="ex-note">The conga and percussion spell out the son clave clearly</div></div>
+    <div class="ex-item"><div class="ex-title">Oye Como Va</div><div class="ex-artist">Santana</div><div class="ex-note">Classic Afro-Cuban son clave in the timbales</div></div>
+    <div class="ex-item"><div class="ex-title">Conga</div><div class="ex-artist">Gloria Estefan &amp; Miami Sound Machine</div><div class="ex-note">Clave pattern audible in the rhythm track throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Bamboleo</div><div class="ex-artist">Gipsy Kings</div><div class="ex-note">Rumba feel built on a clave skeleton</div></div>
+  </div>
+</div>
+
+<script>
+const ALL = ['swing','shuffle','tresillo','doubletresillo','sonclave'];
+
+const RHYTHMS = {
+  swing: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,3,6,9],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sw0','sw1','sw2','sw3','sw4','sw5','sw6','sw7','sw8','sw9','sw10','sw11'],
+    freqHi: 900, freqLo: 600, slotDiv: 3,
+    gridEl: 'grid-swing', lblEl: 'lbl-swing', btnEl: 'btn-swing', tempoEl: 'tempo-swing'
+  },
+  shuffle: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,6],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sh0','sh1','sh2','sh3','sh4','sh5','sh6','sh7','sh8','sh9','sh10','sh11'],
+    freqHi: 200, freqLo: 120, slotDiv: 3,
+    gridEl: 'grid-shuffle', lblEl: 'lbl-shuffle', btnEl: 'btn-shuffle', tempoEl: 'tempo-shuffle'
+  },
+  tresillo: {
+    slots: 8, hits: [0,3,6], accents: [0,3,6],
+    beatLabels: ['1','+','2','+','3','+','4','+'],
+    bar2Start: null,
+    mnemonicIds: ['tr0','tr1','tr2','tr3','tr4','tr5','tr6','tr7'],
+    freqHi: 500, freqLo: 320, slotDiv: 2,
+    gridEl: 'grid-tresillo', lblEl: 'lbl-tresillo', btnEl: 'btn-tresillo', tempoEl: 'tempo-tresillo'
+  },
+  doubletresillo: {
+    slots: 16, hits: [0,3,6,8,11,14], accents: [0,8],
+    beatLabels: ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'],
+    bar2Start: null,
+    mnemonicIds: ['dt0','dt1','dt2','dt3','dt4','dt5','dt6','dt7','dt8','dt9','dt10','dt11','dt12','dt13','dt14','dt15'],
+    freqHi: 520, freqLo: 330, slotDiv: 4,
+    gridEl: 'grid-doubletresillo', lblEl: 'lbl-doubletresillo', btnEl: 'btn-doubletresillo', tempoEl: 'tempo-doubletresillo'
+  },
+  sonclave: {
+    slots: 16, hits: [0,3,6,10,12], accents: [0,10],
+    beatLabels: ['1','+','2','+','3','+','4','+','1','+','2','+','3','+','4','+'],
+    bar2Start: 8,
+    mnemonicIds: ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7','sc8','sc9','sc10','sc11','sc12','sc13','sc14','sc15'],
+    freqHi: 620, freqLo: 380, slotDiv: 2,
+    gridEl: 'grid-sonclave', lblEl: 'lbl-sonclave', btnEl: 'btn-sonclave', tempoEl: 'tempo-sonclave'
+  }
+};
+
+let audioCtx = null, timers = {}, playing = {};
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick(freq, gain, time) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(ctx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  env.gain.setValueAtTime(gain, time);
+  env.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+}
+
+function buildGrid(name) {
+  const r = RHYTHMS[name];
+  const grid = document.getElementById(r.gridEl);
+  const lbl = document.getElementById(r.lblEl);
+  grid.innerHTML = ''; lbl.innerHTML = '';
+  for (let i = 0; i < r.slots; i++) {
+    const l = document.createElement('div');
+    l.className = 'beat-lbl' + (r.bar2Start && i >= r.bar2Start ? ' bar2' : '');
+    l.textContent = r.beatLabels[i];
+    lbl.appendChild(l);
+    const cell = document.createElement('div');
+    let cls = 'cell' + (r.hits.includes(i) ? ' on' : '');
+    if (r.bar2Start && i === r.bar2Start) cls += ' bar2-start';
+    cell.className = cls;
+    cell.id = name + '-cell-' + i;
+    if (r.hits.includes(i)) { const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot); }
+    grid.appendChild(cell);
+  }
+}
+
+function clearCell(name, i) {
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (!cell) return;
+  cell.classList.remove('playing');
+  if (RHYTHMS[name].hits.includes(i)) cell.classList.add('on');
+}
+
+function highlightCell(name, i) {
+  const r = RHYTHMS[name];
+  for (let j = 0; j < r.slots; j++) clearCell(name, j);
+  r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (cell) { cell.classList.add('playing'); cell.classList.remove('on'); }
+  const mel = document.getElementById(r.mnemonicIds[i]);
+  if (mel) mel.classList.add(r.accents.includes(i) ? 'accent' : 'hit');
+}
+
+function scheduleRhythm(name) {
+  const r = RHYTHMS[name];
+  const bpm = parseInt(document.getElementById(r.tempoEl).value);
+  const beatMs = 60000 / bpm;
+  const slotMs = beatMs / r.slotDiv;
+  let step = 0;
+  function tick() {
+    if (!playing[name]) return;
+    highlightCell(name, step);
+    if (r.hits.includes(step)) {
+      const ctx = getAudio();
+      const freq = r.accents.includes(step) ? r.freqHi : r.freqLo;
+      const gain = r.accents.includes(step) ? 0.55 : 0.32;
+      playClick(freq, gain, ctx.currentTime);
+    }
+    step = (step + 1) % r.slots;
+    timers[name] = setTimeout(tick, slotMs);
+  }
+  tick();
+}
+
+function togglePlay(name) {
+  if (playing[name]) {
+    playing[name] = false;
+    clearTimeout(timers[name]);
+    const r = RHYTHMS[name];
+    for (let i = 0; i < r.slots; i++) clearCell(name, i);
+    r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+    document.getElementById(r.btnEl).textContent = '▶ Play';
+    document.getElementById(r.btnEl).classList.remove('playing');
+  } else {
+    ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+    playing[name] = true;
+    document.getElementById(RHYTHMS[name].btnEl).textContent = '■ Stop';
+    document.getElementById(RHYTHMS[name].btnEl).classList.add('playing');
+    scheduleRhythm(name);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ALL[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+}
+
+ALL.forEach(name => buildGrid(name));
+</script>
+
+
+</body>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhythm Pattern Trainer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f5f5f3;
+  --color-bg-info: #e6f1fb;
+  --color-text-primary: #1a1a18;
+  --color-text-secondary: #5f5e5a;
+  --color-text-tertiary: #888780;
+  --color-text-info: #185fa5;
+  --color-border-tertiary: rgba(0,0,0,0.12);
+  --color-border-secondary: rgba(0,0,0,0.22);
+  --color-border-primary: rgba(0,0,0,0.32);
+  --color-border-info: #85b7eb;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1e1e1c;
+    --color-bg-secondary: #2a2a28;
+    --color-bg-info: #0c2a44;
+    --color-text-primary: #e8e6df;
+    --color-text-secondary: #a0a09a;
+    --color-text-tertiary: #6a6a64;
+    --color-text-info: #85b7eb;
+    --color-border-tertiary: rgba(255,255,255,0.1);
+    --color-border-secondary: rgba(255,255,255,0.18);
+    --color-border-primary: rgba(255,255,255,0.28);
+    --color-border-info: #378add;
+  }
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  padding: 2rem 1rem;
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+.subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.tab { flex: 1; min-width: 90px; padding: 8px 6px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 13px; font-weight: 400; color: var(--color-text-secondary); transition: all 0.15s; text-align: center; white-space: nowrap; }
+.tab.active { background: var(--color-bg-secondary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+.panel { display: none; }
+.panel.active { display: block; }
+.section-label { font-size: 12px; color: var(--color-text-secondary); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+.mnemonic-row { display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; row-gap: 8px; }
+.bar-sep { width: 1px; background: var(--color-border-secondary); height: 44px; align-self: center; margin: 0 4px; }
+.syl { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.syl-word { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); padding: 5px 7px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); transition: all 0.08s; min-width: 30px; text-align: center; }
+.syl-word.hit { color: var(--color-text-primary); background: var(--color-bg-secondary); border-color: var(--color-border-primary); transform: scale(1.08); }
+.syl-word.accent { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); transform: scale(1.12); }
+.syl-sub { font-size: 10px; color: var(--color-text-tertiary); }
+.grid-wrap { overflow-x: auto; padding-bottom: 4px; }
+.beat-labels { display: flex; gap: 4px; margin-bottom: 4px; min-width: max-content; }
+.beat-lbl { width: 26px; flex-shrink: 0; font-size: 10px; text-align: center; color: var(--color-text-tertiary); }
+.beat-lbl.bar2 { color: var(--color-text-info); }
+.beat-grid { display: flex; gap: 4px; margin-bottom: 1.5rem; min-width: max-content; }
+.cell { width: 26px; height: 26px; flex-shrink: 0; border-radius: 5px; border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; transition: all 0.08s; }
+.cell.bar2-start { border-left: 2px solid var(--color-border-secondary); }
+.cell.on { background: var(--color-bg-secondary); border-color: var(--color-border-secondary); }
+.cell.on .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-text-secondary); }
+.cell.playing .dot { background: var(--color-text-info); transform: scale(1.3); }
+.cell.playing { border-color: var(--color-border-info); background: var(--color-bg-info); }
+.controls { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.play-btn { padding: 9px 20px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--radius-md); background: var(--color-bg); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--color-text-primary); transition: all 0.12s; white-space: nowrap; }
+.play-btn:hover { background: var(--color-bg-secondary); }
+.play-btn.playing { background: var(--color-bg-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+.tempo-row { display: flex; align-items: center; gap: 8px; flex: 1; }
+.tempo-row label { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.tempo-row input[type=range] { flex: 1; accent-color: var(--color-text-info); }
+.tempo-val { font-size: 13px; font-weight: 500; min-width: 36px; color: var(--color-text-primary); }
+.examples { margin-top: 0.5rem; }
+.ex-item { padding: 10px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--color-border-tertiary); margin-bottom: 6px; }
+.ex-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.ex-artist { font-size: 13px; color: var(--color-text-secondary); }
+.ex-note { font-size: 12px; color: var(--color-text-tertiary); margin-top: 2px; }
+.divider { height: 0.5px; background: var(--color-border-tertiary); margin: 1.25rem 0; }
+.desc { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 1.25rem; }
+.desc strong { color: var(--color-text-primary); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<h1>Rhythm Pattern Trainer</h1>
+<p class="subtitle">Play each pattern and say the mnemonics aloud — grid and syllables light up together</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('swing')">Swing</div>
+  <div class="tab" onclick="switchTab('shuffle')">Shuffle</div>
+  <div class="tab" onclick="switchTab('tresillo')">Tresillo</div>
+  <div class="tab" onclick="switchTab('doubletresillo')">Double Tresillo</div>
+  <div class="tab" onclick="switchTab('sonclave')">Son Clave</div>
+</div>
+
+<!-- SWING -->
+<div class="panel active" id="panel-swing">
+  <p class="desc">Swing divides each beat into a <strong>long–short triplet pair</strong>. Think of each beat as a pie cut into three slices — you land on slice 1 and slice 3, skipping the middle. The result is a lilting bounce.</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sw0">TRIP</div><div class="syl-sub">beat 1</div></div>
+    <div class="syl"><div class="syl-word" id="sw1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw2">let</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sw3">TRIP</div><div class="syl-sub">beat 2</div></div>
+    <div class="syl"><div class="syl-word" id="sw4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw5">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw6">TRIP</div><div class="syl-sub">beat 3</div></div>
+    <div class="syl"><div class="syl-word" id="sw7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw8">let</div><div class="syl-sub"></div></div>
+    <div class="syl"><div class="syl-word" id="sw9">TRIP</div><div class="syl-sub">beat 4</div></div>
+    <div class="syl"><div class="syl-word" id="sw10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sw11">let</div><div class="syl-sub"></div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-swing"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-swing"><div class="cell on" id="swing-cell-0"><div class="dot"></div></div><div class="cell" id="swing-cell-1"></div><div class="cell on" id="swing-cell-2"><div class="dot"></div></div><div class="cell on" id="swing-cell-3"><div class="dot"></div></div><div class="cell" id="swing-cell-4"></div><div class="cell on" id="swing-cell-5"><div class="dot"></div></div><div class="cell on" id="swing-cell-6"><div class="dot"></div></div><div class="cell" id="swing-cell-7"></div><div class="cell on" id="swing-cell-8"><div class="dot"></div></div><div class="cell on" id="swing-cell-9"><div class="dot"></div></div><div class="cell" id="swing-cell-10"></div><div class="cell on" id="swing-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-swing" onclick="togglePlay('swing')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="90" step="1" id="tempo-swing" oninput="document.getElementById('tval-swing').textContent=this.value"><span class="tempo-val" id="tval-swing">90</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Fly Me to the Moon</div><div class="ex-artist">Frank Sinatra</div><div class="ex-note">Hi-hat and bass walk — pure textbook swing</div></div>
+    <div class="ex-item"><div class="ex-title">Feeling Good</div><div class="ex-artist">Nina Simone / Michael Bublé</div><div class="ex-note">Orchestral swing on every 8th note</div></div>
+    <div class="ex-item"><div class="ex-title">Can't Stop the Feeling</div><div class="ex-artist">Justin Timberlake</div><div class="ex-note">Funk-swing — lighter than shuffle, very danceable</div></div>
+    <div class="ex-item"><div class="ex-title">Sing Sing Sing</div><div class="ex-artist">Benny Goodman</div><div class="ex-note">Iconic big-band swing — listen for the drums</div></div>
+  </div>
+</div>
+
+<!-- SHUFFLE -->
+<div class="panel" id="panel-shuffle">
+  <p class="desc">Shuffle uses the <strong>exact same long–short triplet split</strong> as swing, but in a blues or rock context it sounds heavier and earthier. The downbeats hit harder. Think "stomping" vs. swing's "bouncing."</p>
+  <p class="section-label">Say this out loud</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sh0">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh1" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh2">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh3">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh4" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh5">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh6">HUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh7" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh8">pty</div><div class="syl-sub">short</div></div>
+    <div class="syl"><div class="syl-word" id="sh9">DUM</div><div class="syl-sub">long</div></div>
+    <div class="syl"><div class="syl-word" id="sh10" style="opacity:0.3">·</div><div class="syl-sub">skip</div></div>
+    <div class="syl"><div class="syl-word" id="sh11">pty</div><div class="syl-sub">short</div></div>
+  </div>
+  <p class="section-label">Beat grid — 12 triplet slots, 1 bar</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-shuffle"><div class="beat-lbl">1</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">2</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">3</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div><div class="beat-lbl">4</div><div class="beat-lbl">·</div><div class="beat-lbl">·</div></div><div class="beat-grid" id="grid-shuffle"><div class="cell on" id="shuffle-cell-0"><div class="dot"></div></div><div class="cell" id="shuffle-cell-1"></div><div class="cell on" id="shuffle-cell-2"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-3"><div class="dot"></div></div><div class="cell" id="shuffle-cell-4"></div><div class="cell on" id="shuffle-cell-5"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-6"><div class="dot"></div></div><div class="cell" id="shuffle-cell-7"></div><div class="cell on" id="shuffle-cell-8"><div class="dot"></div></div><div class="cell on" id="shuffle-cell-9"><div class="dot"></div></div><div class="cell" id="shuffle-cell-10"></div><div class="cell on" id="shuffle-cell-11"><div class="dot"></div></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-shuffle" onclick="togglePlay('shuffle')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="80" step="1" id="tempo-shuffle" oninput="document.getElementById('tval-shuffle').textContent=this.value"><span class="tempo-val" id="tval-shuffle">80</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Johnny B. Goode</div><div class="ex-artist">Chuck Berry</div><div class="ex-note">The definitive rock shuffle in the guitar riff</div></div>
+    <div class="ex-item"><div class="ex-title">Hound Dog</div><div class="ex-artist">Elvis Presley</div><div class="ex-note">Driving 12/8 shuffle feel throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Come Together</div><div class="ex-artist">The Beatles</div><div class="ex-note">Ringo's drums shuffle on the hi-hat</div></div>
+    <div class="ex-item"><div class="ex-title">Superstition</div><div class="ex-artist">Stevie Wonder</div><div class="ex-note">Funk shuffle — clavinet locks into the groove</div></div>
+  </div>
+</div>
+
+<!-- TRESILLO -->
+<div class="panel" id="panel-tresillo">
+  <p class="desc">Tresillo is a <strong>3+3+2 pattern</strong> over 8 eighth-note slots. Three hits that don't land where you expect: slot 1, slot 4, and slot 7. It creates a "push-pull" tension — the backbone of reggaeton, Latin pop, and hip-hop.</p>
+  <p class="section-label">Say this out loud — clap on CAR</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="tr0">CAR</div><div class="syl-sub">slot 1 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr1" style="opacity:0.3">ni</div><div class="syl-sub">2</div></div>
+    <div class="syl"><div class="syl-word" id="tr2" style="opacity:0.3">val</div><div class="syl-sub">3</div></div>
+    <div class="syl"><div class="syl-word" id="tr3">CAR</div><div class="syl-sub">slot 4 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr4" style="opacity:0.3">ni</div><div class="syl-sub">5</div></div>
+    <div class="syl"><div class="syl-word" id="tr5" style="opacity:0.3">val</div><div class="syl-sub">6</div></div>
+    <div class="syl"><div class="syl-word" id="tr6">CAR</div><div class="syl-sub">slot 7 ●</div></div>
+    <div class="syl"><div class="syl-word" id="tr7" style="opacity:0.3">go</div><div class="syl-sub">8</div></div>
+  </div>
+  <p class="section-label">Beat grid — 8 eighth-note slots, 3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-tresillo"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div></div><div class="beat-grid" id="grid-tresillo"><div class="cell on" id="tresillo-cell-0"><div class="dot"></div></div><div class="cell" id="tresillo-cell-1"></div><div class="cell" id="tresillo-cell-2"></div><div class="cell on" id="tresillo-cell-3"><div class="dot"></div></div><div class="cell" id="tresillo-cell-4"></div><div class="cell" id="tresillo-cell-5"></div><div class="cell on" id="tresillo-cell-6"><div class="dot"></div></div><div class="cell" id="tresillo-cell-7"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-tresillo" onclick="togglePlay('tresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-tresillo" oninput="document.getElementById('tval-tresillo').textContent=this.value"><span class="tempo-val" id="tval-tresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Despacito</div><div class="ex-artist">Luis Fonsi ft. Daddy Yankee</div><div class="ex-note">Dembow kick is pure tresillo — listen for the bass</div></div>
+    <div class="ex-item"><div class="ex-title">Shape of You</div><div class="ex-artist">Ed Sheeran</div><div class="ex-note">The marimba intro spells out the tresillo pattern exactly</div></div>
+    <div class="ex-item"><div class="ex-title">Lean On</div><div class="ex-artist">Major Lazer &amp; DJ Snake</div><div class="ex-note">EDM tresillo — feel the 3+3+2 in the drop</div></div>
+    <div class="ex-item"><div class="ex-title">Bad Guy</div><div class="ex-artist">Billie Eilish</div><div class="ex-note">Synth bass uses tresillo displacement in the verse</div></div>
+  </div>
+</div>
+
+<!-- DOUBLE TRESILLO -->
+<div class="panel" id="panel-doubletresillo">
+  <p class="desc">Double tresillo stacks <strong>two tresillo cells back-to-back</strong> across 16 sixteenth notes: 3+3+2+3+3+2. Six hits per bar — relentlessly forward-pushing. It's the engine of trap hi-hats and Afrobeats percussion.</p>
+  <p class="section-label">Say this out loud — two rounds of CAR·ni·val CAR·ni·val CAR·go</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="dt0">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="dt8">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt9" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt10" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt11">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt12" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="dt13" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="dt14">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="dt15" style="opacity:0.3">go</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 sixteenth-note slots, 3+3+2+3+3+2</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-doubletresillo"><div class="beat-lbl">1</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">2</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">3</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div><div class="beat-lbl">4</div><div class="beat-lbl">e</div><div class="beat-lbl">+</div><div class="beat-lbl">a</div></div><div class="beat-grid" id="grid-doubletresillo"><div class="cell on" id="doubletresillo-cell-0"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-1"></div><div class="cell" id="doubletresillo-cell-2"></div><div class="cell on" id="doubletresillo-cell-3"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-4"></div><div class="cell" id="doubletresillo-cell-5"></div><div class="cell on" id="doubletresillo-cell-6"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-7"></div><div class="cell on" id="doubletresillo-cell-8"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-9"></div><div class="cell" id="doubletresillo-cell-10"></div><div class="cell on" id="doubletresillo-cell-11"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-12"></div><div class="cell" id="doubletresillo-cell-13"></div><div class="cell on" id="doubletresillo-cell-14"><div class="dot"></div></div><div class="cell" id="doubletresillo-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-doubletresillo" onclick="togglePlay('doubletresillo')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="95" step="1" id="tempo-doubletresillo" oninput="document.getElementById('tval-doubletresillo').textContent=this.value"><span class="tempo-val" id="tval-doubletresillo">95</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">God's Plan</div><div class="ex-artist">Drake</div><div class="ex-note">Trap hi-hat pattern locks into a double tresillo grid</div></div>
+    <div class="ex-item"><div class="ex-title">Mi Gente</div><div class="ex-artist">J Balvin &amp; Willy William</div><div class="ex-note">Percussion runs a full double tresillo cycle per bar</div></div>
+    <div class="ex-item"><div class="ex-title">One Dance</div><div class="ex-artist">Drake ft. WizKid</div><div class="ex-note">Afrobeats double tresillo in the kick and shaker</div></div>
+    <div class="ex-item"><div class="ex-title">Rockstar</div><div class="ex-artist">Post Malone ft. 21 Savage</div><div class="ex-note">Trap hi-hats trace the 3+3+2+3+3+2 shape</div></div>
+  </div>
+</div>
+
+<!-- SON CLAVE -->
+<div class="panel" id="panel-sonclave">
+  <p class="desc">Son clave (3-2) is a <strong>two-bar pattern</strong> — 16 eighth-note slots per cycle. Bar 1 is the "3-side" (tresillo = three hits), bar 2 is the "2-side" (two hits on beats 2 and 3). It's the rhythmic foundation of salsa, mambo, and Latin pop. The bar line is marked in blue.</p>
+  <p class="section-label">Clap on CAR (bar 1) and BOM (bar 2)</p>
+  <div class="mnemonic-row">
+    <div class="syl"><div class="syl-word" id="sc0">CAR</div><div class="syl-sub">● B1</div></div>
+    <div class="syl"><div class="syl-word" id="sc1" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc2" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc3">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc4" style="opacity:0.3">ni</div></div>
+    <div class="syl"><div class="syl-word" id="sc5" style="opacity:0.3">val</div></div>
+    <div class="syl"><div class="syl-word" id="sc6">CAR</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc7" style="opacity:0.3">go</div></div>
+    <div class="bar-sep"></div>
+    <div class="syl"><div class="syl-word" id="sc8" style="opacity:0.3">·</div><div class="syl-sub">B2</div></div>
+    <div class="syl"><div class="syl-word" id="sc9" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc10">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc11" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc12">BOM</div><div class="syl-sub">●</div></div>
+    <div class="syl"><div class="syl-word" id="sc13" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc14" style="opacity:0.3">·</div></div>
+    <div class="syl"><div class="syl-word" id="sc15" style="opacity:0.3">·</div></div>
+  </div>
+  <p class="section-label">Beat grid — 16 eighth-note slots, 2 bars (3-side | 2-side)</p>
+  <div class="grid-wrap"><div class="beat-labels" id="lbl-sonclave"><div class="beat-lbl">1</div><div class="beat-lbl">+</div><div class="beat-lbl">2</div><div class="beat-lbl">+</div><div class="beat-lbl">3</div><div class="beat-lbl">+</div><div class="beat-lbl">4</div><div class="beat-lbl">+</div><div class="beat-lbl bar2">1</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">2</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">3</div><div class="beat-lbl bar2">+</div><div class="beat-lbl bar2">4</div><div class="beat-lbl bar2">+</div></div><div class="beat-grid" id="grid-sonclave"><div class="cell on" id="sonclave-cell-0"><div class="dot"></div></div><div class="cell" id="sonclave-cell-1"></div><div class="cell" id="sonclave-cell-2"></div><div class="cell on" id="sonclave-cell-3"><div class="dot"></div></div><div class="cell" id="sonclave-cell-4"></div><div class="cell" id="sonclave-cell-5"></div><div class="cell on" id="sonclave-cell-6"><div class="dot"></div></div><div class="cell" id="sonclave-cell-7"></div><div class="cell bar2-start" id="sonclave-cell-8"></div><div class="cell" id="sonclave-cell-9"></div><div class="cell on" id="sonclave-cell-10"><div class="dot"></div></div><div class="cell" id="sonclave-cell-11"></div><div class="cell on" id="sonclave-cell-12"><div class="dot"></div></div><div class="cell" id="sonclave-cell-13"></div><div class="cell" id="sonclave-cell-14"></div><div class="cell" id="sonclave-cell-15"></div></div></div>
+  <div class="controls">
+    <button class="play-btn" id="btn-sonclave" onclick="togglePlay('sonclave')">▶ Play</button>
+    <div class="tempo-row"><label>Tempo</label><input type="range" min="60" max="160" value="100" step="1" id="tempo-sonclave" oninput="document.getElementById('tval-sonclave').textContent=this.value"><span class="tempo-val" id="tval-sonclave">123</span></div>
+  </div>
+  <div class="divider"></div>
+  <p class="section-label">Hear it in these songs</p>
+  <div class="examples">
+    <div class="ex-item"><div class="ex-title">Livin' la Vida Loca</div><div class="ex-artist">Ricky Martin</div><div class="ex-note">The conga and percussion spell out the son clave clearly</div></div>
+    <div class="ex-item"><div class="ex-title">Oye Como Va</div><div class="ex-artist">Santana</div><div class="ex-note">Classic Afro-Cuban son clave in the timbales</div></div>
+    <div class="ex-item"><div class="ex-title">Conga</div><div class="ex-artist">Gloria Estefan &amp; Miami Sound Machine</div><div class="ex-note">Clave pattern audible in the rhythm track throughout</div></div>
+    <div class="ex-item"><div class="ex-title">Bamboleo</div><div class="ex-artist">Gipsy Kings</div><div class="ex-note">Rumba feel built on a clave skeleton</div></div>
+  </div>
+</div>
+
+<script>
+const ALL = ['swing','shuffle','tresillo','doubletresillo','sonclave'];
+
+const RHYTHMS = {
+  swing: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,3,6,9],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sw0','sw1','sw2','sw3','sw4','sw5','sw6','sw7','sw8','sw9','sw10','sw11'],
+    freqHi: 900, freqLo: 600, slotDiv: 3,
+    gridEl: 'grid-swing', lblEl: 'lbl-swing', btnEl: 'btn-swing', tempoEl: 'tempo-swing'
+  },
+  shuffle: {
+    slots: 12, hits: [0,2,3,5,6,8,9,11], accents: [0,6],
+    beatLabels: ['1','·','·','2','·','·','3','·','·','4','·','·'],
+    bar2Start: null,
+    mnemonicIds: ['sh0','sh1','sh2','sh3','sh4','sh5','sh6','sh7','sh8','sh9','sh10','sh11'],
+    freqHi: 200, freqLo: 120, slotDiv: 3,
+    gridEl: 'grid-shuffle', lblEl: 'lbl-shuffle', btnEl: 'btn-shuffle', tempoEl: 'tempo-shuffle'
+  },
+  tresillo: {
+    slots: 8, hits: [0,3,6], accents: [0,3,6],
+    beatLabels: ['1','+','2','+','3','+','4','+'],
+    bar2Start: null,
+    mnemonicIds: ['tr0','tr1','tr2','tr3','tr4','tr5','tr6','tr7'],
+    freqHi: 500, freqLo: 320, slotDiv: 2,
+    gridEl: 'grid-tresillo', lblEl: 'lbl-tresillo', btnEl: 'btn-tresillo', tempoEl: 'tempo-tresillo'
+  },
+  doubletresillo: {
+    slots: 16, hits: [0,3,6,8,11,14], accents: [0,8],
+    beatLabels: ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'],
+    bar2Start: null,
+    mnemonicIds: ['dt0','dt1','dt2','dt3','dt4','dt5','dt6','dt7','dt8','dt9','dt10','dt11','dt12','dt13','dt14','dt15'],
+    freqHi: 520, freqLo: 330, slotDiv: 4,
+    gridEl: 'grid-doubletresillo', lblEl: 'lbl-doubletresillo', btnEl: 'btn-doubletresillo', tempoEl: 'tempo-doubletresillo'
+  },
+  sonclave: {
+    slots: 16, hits: [0,3,6,10,12], accents: [0,10],
+    beatLabels: ['1','+','2','+','3','+','4','+','1','+','2','+','3','+','4','+'],
+    bar2Start: 8,
+    mnemonicIds: ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7','sc8','sc9','sc10','sc11','sc12','sc13','sc14','sc15'],
+    freqHi: 620, freqLo: 380, slotDiv: 2,
+    gridEl: 'grid-sonclave', lblEl: 'lbl-sonclave', btnEl: 'btn-sonclave', tempoEl: 'tempo-sonclave'
+  }
+};
+
+let audioCtx = null, timers = {}, playing = {};
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClick(freq, gain, time) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env); env.connect(ctx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  env.gain.setValueAtTime(gain, time);
+  env.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+  osc.start(time); osc.stop(time + 0.07);
+}
+
+function buildGrid(name) {
+  const r = RHYTHMS[name];
+  const grid = document.getElementById(r.gridEl);
+  const lbl = document.getElementById(r.lblEl);
+  grid.innerHTML = ''; lbl.innerHTML = '';
+  for (let i = 0; i < r.slots; i++) {
+    const l = document.createElement('div');
+    l.className = 'beat-lbl' + (r.bar2Start && i >= r.bar2Start ? ' bar2' : '');
+    l.textContent = r.beatLabels[i];
+    lbl.appendChild(l);
+    const cell = document.createElement('div');
+    let cls = 'cell' + (r.hits.includes(i) ? ' on' : '');
+    if (r.bar2Start && i === r.bar2Start) cls += ' bar2-start';
+    cell.className = cls;
+    cell.id = name + '-cell-' + i;
+    if (r.hits.includes(i)) { const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot); }
+    grid.appendChild(cell);
+  }
+}
+
+function clearCell(name, i) {
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (!cell) return;
+  cell.classList.remove('playing');
+  if (RHYTHMS[name].hits.includes(i)) cell.classList.add('on');
+}
+
+function highlightCell(name, i) {
+  const r = RHYTHMS[name];
+  for (let j = 0; j < r.slots; j++) clearCell(name, j);
+  r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+  const cell = document.getElementById(name + '-cell-' + i);
+  if (cell) { cell.classList.add('playing'); cell.classList.remove('on'); }
+  const mel = document.getElementById(r.mnemonicIds[i]);
+  if (mel) mel.classList.add(r.accents.includes(i) ? 'accent' : 'hit');
+}
+
+function scheduleRhythm(name) {
+  const r = RHYTHMS[name];
+  const bpm = parseInt(document.getElementById(r.tempoEl).value);
+  const beatMs = 60000 / bpm;
+  const slotMs = beatMs / r.slotDiv;
+  let step = 0;
+  function tick() {
+    if (!playing[name]) return;
+    highlightCell(name, step);
+    if (r.hits.includes(step)) {
+      const ctx = getAudio();
+      const freq = r.accents.includes(step) ? r.freqHi : r.freqLo;
+      const gain = r.accents.includes(step) ? 0.55 : 0.32;
+      playClick(freq, gain, ctx.currentTime);
+    }
+    step = (step + 1) % r.slots;
+    timers[name] = setTimeout(tick, slotMs);
+  }
+  tick();
+}
+
+function togglePlay(name) {
+  if (playing[name]) {
+    playing[name] = false;
+    clearTimeout(timers[name]);
+    const r = RHYTHMS[name];
+    for (let i = 0; i < r.slots; i++) clearCell(name, i);
+    r.mnemonicIds.forEach(id => { const el = document.getElementById(id); if(el) el.classList.remove('hit','accent'); });
+    document.getElementById(r.btnEl).textContent = '▶ Play';
+    document.getElementById(r.btnEl).classList.remove('playing');
+  } else {
+    ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+    playing[name] = true;
+    document.getElementById(RHYTHMS[name].btnEl).textContent = '■ Stop';
+    document.getElementById(RHYTHMS[name].btnEl).classList.add('playing');
+    scheduleRhythm(name);
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ALL[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  ALL.forEach(n => { if (playing[n]) togglePlay(n); });
+}
+
+ALL.forEach(name => buildGrid(name));
+</script>
+
+
+</body></html>
